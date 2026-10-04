@@ -1,0 +1,5 @@
+detector,baseline_mean_keypoints,calibrated_mean_keypoints,mean_absolute_change,mean_percent_change,baseline_median_keypoints,calibrated_median_keypoints,num_images_increased,num_images_decreased,num_images_unchanged
+fast,11282.2,23387.1,12104.9,149.511900815638,5164.0,8847.0,20,0,0
+shi_tomasi,910.05,350.25,-559.8,-63.27838588319089,1000.0,239.5,0,17,3
+harris,1409.7,371.05,-1038.65,-67.60606031831081,443.0,108.5,0,20,0
+orb,900.0,224.3,-675.7,-77.15196877620933,1000.0,250.0,0,20,0

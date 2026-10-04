@@ -1,4 +1,3 @@
-from networkx import incidence_matrix
 import torch
 import torch.nn as nn
 
@@ -26,7 +25,7 @@ class ConvBlock(nn.Module):
     def forward(self,x):
         return self.block(x)
 
-class SDKEncoder(nn.Module):
+class SKDEncoder(nn.Module):
     def __init__(self):
         super().__init__()
 
@@ -64,7 +63,7 @@ class SDKEncoder(nn.Module):
 
 
 if __name__=="__main__":
-    model=SDKEncoder()
+    model=SKDEncoder()
     image = torch.randn(
         2,      # batch
         3,      # RGB

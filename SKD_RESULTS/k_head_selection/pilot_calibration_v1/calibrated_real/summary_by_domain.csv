@@ -1,0 +1,29 @@
+domain,detector,num_images,baseline_mean_keypoints,calibrated_mean_keypoints,mean_change
+4Seasons Business Campus,fast,2,2890.0,4689.0,1799.0
+4Seasons Business Campus,shi_tomasi,2,1000.0,298.0,-702.0
+4Seasons Business Campus,harris,2,996.5,373.0,-623.5
+4Seasons Business Campus,orb,2,993.0,250.0,-743.0
+4Seasons Garage,fast,2,1333.5,2529.5,1196.0
+4Seasons Garage,shi_tomasi,2,467.0,79.5,-387.5
+4Seasons Garage,harris,2,165.0,66.5,-98.5
+4Seasons Garage,orb,2,988.5,250.0,-738.5
+4Seasons Neighborhood,fast,2,2363.5,4927.0,2563.5
+4Seasons Neighborhood,shi_tomasi,2,890.5,130.0,-760.5
+4Seasons Neighborhood,harris,2,331.5,103.0,-228.5
+4Seasons Neighborhood,orb,2,918.5,240.5,-678.0
+CARLA,fast,5,6753.8,14631.0,7877.2
+CARLA,shi_tomasi,5,994.6,299.8,-694.8
+CARLA,harris,5,408.0,147.2,-260.8
+CARLA,orb,5,643.2,151.0,-492.2
+KITTI Odometry,fast,5,6813.0,13207.8,6394.8
+KITTI Odometry,shi_tomasi,5,902.6,257.2,-645.4
+KITTI Odometry,harris,5,554.2,187.4,-366.8
+KITTI Odometry,orb,5,1000.0,250.0,-750.0
+KITTI perturbations,fast,1,1692.0,3901.0,2209.0
+KITTI perturbations,shi_tomasi,1,1000.0,205.0,-795.0
+KITTI perturbations,harris,1,845.0,438.0,-407.0
+KITTI perturbations,orb,1,984.0,250.0,-734.0
+Mapillary Vistas,fast,3,47648.0,100118.66666666667,52470.666666666664
+Mapillary Vistas,shi_tomasi,3,1000.0,1000.0,0.0
+Mapillary Vistas,harris,3,6517.333333333333,1408.3333333333333,-5109.0
+Mapillary Vistas,orb,3,1000.0,250.0,-750.0
