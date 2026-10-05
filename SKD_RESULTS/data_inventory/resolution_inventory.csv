@@ -1,0 +1,490 @@
+dataset,subset,camera,condition,width,height,count
+4seasons,recording_2020-03-26_13-32-55,left,neighborhood_1_train,800,400,11121
+4seasons,recording_2020-03-26_13-32-55,right,neighborhood_1_train,800,400,11121
+4seasons,recording_2020-10-07_14-53-52,left,neighborhood_3_train,800,400,9487
+4seasons,recording_2020-10-07_14-53-52,right,neighborhood_3_train,800,400,9487
+KITTI,00,left,original,1241,376,4541
+KITTI,00,right,original,1241,376,4541
+KITTI,01,left,original,1241,376,1101
+KITTI,01,right,original,1241,376,1101
+KITTI,02,left,original,1241,376,4661
+KITTI,02,right,original,1241,376,4661
+KITTI,03,left,original,1242,375,801
+KITTI,03,right,original,1242,375,801
+KITTI,04,left,original,1226,370,271
+KITTI,04,right,original,1226,370,271
+KITTI,05,left,original,1226,370,2761
+KITTI,05,right,original,1226,370,2761
+KITTI,06,left,original,1226,370,1101
+KITTI,06,right,original,1226,370,1101
+KITTI,07,left,original,1226,370,1101
+KITTI,07,right,original,1226,370,1101
+KITTI,08,left,original,1226,370,4071
+KITTI,08,right,original,1226,370,4071
+KITTI,09,left,original,1226,370,1591
+KITTI,09,right,original,1226,370,1591
+KITTI,10,left,original,1226,370,1201
+KITTI,10,right,original,1226,370,1201
+KITTI,11,left,original,1226,370,921
+KITTI,11,right,original,1226,370,921
+KITTI,12,left,original,1226,370,1061
+KITTI,12,right,original,1226,370,1061
+KITTI,13,left,original,1241,376,3281
+KITTI,13,right,original,1241,376,3281
+KITTI,14,left,original,1241,376,631
+KITTI,14,right,original,1241,376,631
+KITTI,15,left,original,1241,376,1901
+KITTI,15,right,original,1241,376,1901
+KITTI,16,left,original,1241,376,1731
+KITTI,16,right,original,1241,376,1731
+KITTI,17,left,original,1241,376,491
+KITTI,17,right,original,1241,376,491
+KITTI,18,left,original,1241,376,1801
+KITTI,18,right,original,1241,376,1801
+KITTI,19,left,original,1241,376,4981
+KITTI,19,right,original,1241,376,4981
+KITTI,20,left,original,1241,376,831
+KITTI,20,right,original,1241,376,831
+KITTI,21,left,original,1241,376,2721
+KITTI,21,right,original,1241,376,2721
+KITTI_modified,00,left,00,1241,376,4541
+KITTI_modified,00,right,00,1241,376,4541
+KITTI_modified,01,left,01,1241,376,1101
+KITTI_modified,01,right,01,1241,376,1101
+KITTI_modified,02,left,02,1241,376,4661
+KITTI_modified,02,right,02,1241,376,4661
+KITTI_modified,03,left,03,1242,375,801
+KITTI_modified,03,right,03,1242,375,801
+KITTI_modified,04,left,04,1226,370,271
+KITTI_modified,04,right,04,1226,370,271
+KITTI_modified,05,left,05,1226,370,2761
+KITTI_modified,05,right,05,1226,370,2761
+KITTI_modified,06,left,06,1226,370,1101
+KITTI_modified,06,right,06,1226,370,1101
+KITTI_modified,07,left,07,1226,370,1101
+KITTI_modified,07,right,07,1226,370,1101
+KITTI_modified,08,left,08,1226,370,4071
+KITTI_modified,08,right,08,1226,370,4071
+KITTI_modified,09,left,09,1226,370,1591
+KITTI_modified,09,right,09,1226,370,1591
+KITTI_modified,10,left,10,1226,370,1201
+KITTI_modified,10,right,10,1226,370,1201
+KITTI_modified,11,left,11,1226,370,921
+KITTI_modified,11,right,11,1226,370,921
+KITTI_modified,12,left,12,1226,370,1061
+KITTI_modified,12,right,12,1226,370,1061
+KITTI_modified,13,left,13,1241,376,3281
+KITTI_modified,13,right,13,1241,376,3281
+KITTI_modified,14,left,14,1241,376,631
+KITTI_modified,14,right,14,1241,376,631
+KITTI_modified,15,left,15,1241,376,1901
+KITTI_modified,15,right,15,1241,376,1901
+KITTI_modified,16,left,16,1241,376,1731
+KITTI_modified,16,right,16,1241,376,1731
+KITTI_modified,17,left,17,1241,376,491
+KITTI_modified,17,right,17,1241,376,491
+KITTI_modified,18,left,18,1241,376,1801
+KITTI_modified,18,right,18,1241,376,1801
+KITTI_modified,19,left,19,1241,376,4981
+KITTI_modified,19,right,19,1241,376,4981
+KITTI_modified,20,left,20,1241,376,831
+KITTI_modified,20,right,20,1241,376,831
+KITTI_modified,21,left,21,1241,376,2721
+KITTI_modified,21,right,21,1241,376,2721
+KITTI_variants,06_dark_loopregion,left,06_dark_loopregion,1226,370,1101
+KITTI_variants,06_dark_loopregion,right,06_dark_loopregion,1226,370,1101
+KITTI_variants,06_dark_longer,left,06_dark_longer,1226,370,1101
+KITTI_variants,06_dark_longer,right,06_dark_longer,1226,370,1101
+Mapillary,testing,single,mixed street scenes,1600,1184,6
+Mapillary,testing,single,mixed street scenes,1600,1200,7
+Mapillary,testing,single,mixed street scenes,1800,1200,1
+Mapillary,testing,single,mixed street scenes,1920,1080,227
+Mapillary,testing,single,mixed street scenes,2000,1500,10
+Mapillary,testing,single,mixed street scenes,2013,1342,1
+Mapillary,testing,single,mixed street scenes,2048,1152,1
+Mapillary,testing,single,mixed street scenes,2048,1520,7
+Mapillary,testing,single,mixed street scenes,2048,1536,92
+Mapillary,testing,single,mixed street scenes,2048,2048,5
+Mapillary,testing,single,mixed street scenes,2272,1704,1
+Mapillary,testing,single,mixed street scenes,2304,1536,2
+Mapillary,testing,single,mixed street scenes,2400,1800,1
+Mapillary,testing,single,mixed street scenes,2448,2048,47
+Mapillary,testing,single,mixed street scenes,2448,2050,16
+Mapillary,testing,single,mixed street scenes,2448,2448,3
+Mapillary,testing,single,mixed street scenes,2468,1388,1
+Mapillary,testing,single,mixed street scenes,2520,1866,1
+Mapillary,testing,single,mixed street scenes,2560,1080,1
+Mapillary,testing,single,mixed street scenes,2560,1440,20
+Mapillary,testing,single,mixed street scenes,2560,1536,22
+Mapillary,testing,single,mixed street scenes,2560,1920,113
+Mapillary,testing,single,mixed street scenes,2576,1932,16
+Mapillary,testing,single,mixed street scenes,2592,1456,9
+Mapillary,testing,single,mixed street scenes,2592,1552,2
+Mapillary,testing,single,mixed street scenes,2592,1936,84
+Mapillary,testing,single,mixed street scenes,2592,1944,151
+Mapillary,testing,single,mixed street scenes,2592,1952,2
+Mapillary,testing,single,mixed street scenes,2624,1968,5
+Mapillary,testing,single,mixed street scenes,2688,1512,1
+Mapillary,testing,single,mixed street scenes,2688,1520,2
+Mapillary,testing,single,mixed street scenes,2720,2040,1
+Mapillary,testing,single,mixed street scenes,2736,1824,1
+Mapillary,testing,single,mixed street scenes,2816,2112,2
+Mapillary,testing,single,mixed street scenes,2873,2150,1
+Mapillary,testing,single,mixed street scenes,2976,2976,6
+Mapillary,testing,single,mixed street scenes,3000,2250,7
+Mapillary,testing,single,mixed street scenes,3072,1728,4
+Mapillary,testing,single,mixed street scenes,3072,2304,2
+Mapillary,testing,single,mixed street scenes,3094,1636,1
+Mapillary,testing,single,mixed street scenes,3153,2365,3
+Mapillary,testing,single,mixed street scenes,3200,1800,1
+Mapillary,testing,single,mixed street scenes,3200,2400,10
+Mapillary,testing,single,mixed street scenes,3232,2160,1
+Mapillary,testing,single,mixed street scenes,3232,2424,13
+Mapillary,testing,single,mixed street scenes,3264,1420,1
+Mapillary,testing,single,mixed street scenes,3264,1836,185
+Mapillary,testing,single,mixed street scenes,3264,1840,15
+Mapillary,testing,single,mixed street scenes,3264,1968,5
+Mapillary,testing,single,mixed street scenes,3264,1978,1
+Mapillary,testing,single,mixed street scenes,3264,2176,8
+Mapillary,testing,single,mixed street scenes,3264,2448,1585
+Mapillary,testing,single,mixed street scenes,3286,2432,1
+Mapillary,testing,single,mixed street scenes,3314,2475,1
+Mapillary,testing,single,mixed street scenes,3328,1872,3
+Mapillary,testing,single,mixed street scenes,3450,1940,1
+Mapillary,testing,single,mixed street scenes,3500,1950,1
+Mapillary,testing,single,mixed street scenes,3520,2640,2
+Mapillary,testing,single,mixed street scenes,3600,1760,1
+Mapillary,testing,single,mixed street scenes,3600,2160,14
+Mapillary,testing,single,mixed street scenes,3648,2736,4
+Mapillary,testing,single,mixed street scenes,3680,2760,3
+Mapillary,testing,single,mixed street scenes,3840,2160,201
+Mapillary,testing,single,mixed street scenes,3840,2304,2
+Mapillary,testing,single,mixed street scenes,3840,2880,2
+Mapillary,testing,single,mixed street scenes,3888,2592,5
+Mapillary,testing,single,mixed street scenes,3920,2160,2
+Mapillary,testing,single,mixed street scenes,3920,2204,2
+Mapillary,testing,single,mixed street scenes,3968,2240,3
+Mapillary,testing,single,mixed street scenes,3968,2976,5
+Mapillary,testing,single,mixed street scenes,3984,2988,437
+Mapillary,testing,single,mixed street scenes,4000,2240,1
+Mapillary,testing,single,mixed street scenes,4000,2250,2
+Mapillary,testing,single,mixed street scenes,4000,2345,1
+Mapillary,testing,single,mixed street scenes,4000,3000,174
+Mapillary,testing,single,mixed street scenes,4028,2322,1
+Mapillary,testing,single,mixed street scenes,4032,2253,1
+Mapillary,testing,single,mixed street scenes,4032,2268,31
+Mapillary,testing,single,mixed street scenes,4032,2364,1
+Mapillary,testing,single,mixed street scenes,4032,3024,527
+Mapillary,testing,single,mixed street scenes,4048,3036,2
+Mapillary,testing,single,mixed street scenes,4096,2160,30
+Mapillary,testing,single,mixed street scenes,4096,2304,18
+Mapillary,testing,single,mixed street scenes,4096,3072,17
+Mapillary,testing,single,mixed street scenes,4120,2280,1
+Mapillary,testing,single,mixed street scenes,4128,2237,1
+Mapillary,testing,single,mixed street scenes,4128,2322,7
+Mapillary,testing,single,mixed street scenes,4128,2332,3
+Mapillary,testing,single,mixed street scenes,4128,2752,3
+Mapillary,testing,single,mixed street scenes,4128,3096,191
+Mapillary,testing,single,mixed street scenes,4160,2340,1
+Mapillary,testing,single,mixed street scenes,4160,3120,239
+Mapillary,testing,single,mixed street scenes,4164,2592,1
+Mapillary,testing,single,mixed street scenes,4192,3104,3
+Mapillary,testing,single,mixed street scenes,4208,2368,2
+Mapillary,testing,single,mixed street scenes,4208,3120,3
+Mapillary,testing,single,mixed street scenes,4259,2397,1
+Mapillary,testing,single,mixed street scenes,4296,2417,2
+Mapillary,testing,single,mixed street scenes,4320,3240,1
+Mapillary,testing,single,mixed street scenes,4471,2513,1
+Mapillary,testing,single,mixed street scenes,4488,2992,1
+Mapillary,testing,single,mixed street scenes,4608,2237,1
+Mapillary,testing,single,mixed street scenes,4608,2316,14
+Mapillary,testing,single,mixed street scenes,4608,2592,53
+Mapillary,testing,single,mixed street scenes,4608,2602,1
+Mapillary,testing,single,mixed street scenes,4608,2621,1
+Mapillary,testing,single,mixed street scenes,4608,3456,135
+Mapillary,testing,single,mixed street scenes,4640,3480,2
+Mapillary,testing,single,mixed street scenes,5152,2896,6
+Mapillary,testing,single,mixed street scenes,5152,3888,10
+Mapillary,testing,single,mixed street scenes,5248,2952,2
+Mapillary,testing,single,mixed street scenes,5248,2953,2
+Mapillary,testing,single,mixed street scenes,5248,3936,26
+Mapillary,testing,single,mixed street scenes,5312,2988,74
+Mapillary,testing,single,mixed street scenes,5344,3006,1
+Mapillary,testing,single,mixed street scenes,5376,3752,5
+Mapillary,training,single,mixed street scenes,640,480,1
+Mapillary,training,single,mixed street scenes,750,1000,1
+Mapillary,training,single,mixed street scenes,800,600,4
+Mapillary,training,single,mixed street scenes,1024,768,43
+Mapillary,training,single,mixed street scenes,1280,702,1
+Mapillary,training,single,mixed street scenes,1280,720,77
+Mapillary,training,single,mixed street scenes,1280,960,20
+Mapillary,training,single,mixed street scenes,1355,900,1
+Mapillary,training,single,mixed street scenes,1400,806,3
+Mapillary,training,single,mixed street scenes,1440,1080,1
+Mapillary,training,single,mixed street scenes,1534,1151,1
+Mapillary,training,single,mixed street scenes,1600,1067,4
+Mapillary,training,single,mixed street scenes,1600,1071,2
+Mapillary,training,single,mixed street scenes,1600,1184,39
+Mapillary,training,single,mixed street scenes,1600,1200,120
+Mapillary,training,single,mixed street scenes,1624,1234,25
+Mapillary,training,single,mixed street scenes,1728,1728,3
+Mapillary,training,single,mixed street scenes,1800,1200,1
+Mapillary,training,single,mixed street scenes,1836,3264,1
+Mapillary,training,single,mixed street scenes,1920,1080,489
+Mapillary,training,single,mixed street scenes,1920,1440,2
+Mapillary,training,single,mixed street scenes,2000,1500,21
+Mapillary,training,single,mixed street scenes,2012,1341,20
+Mapillary,training,single,mixed street scenes,2013,1342,14
+Mapillary,training,single,mixed street scenes,2048,1520,8
+Mapillary,training,single,mixed street scenes,2048,1536,404
+Mapillary,training,single,mixed street scenes,2048,1537,4
+Mapillary,training,single,mixed street scenes,2048,2048,10
+Mapillary,training,single,mixed street scenes,2256,1692,1
+Mapillary,training,single,mixed street scenes,2304,1296,9
+Mapillary,training,single,mixed street scenes,2304,1536,9
+Mapillary,training,single,mixed street scenes,2304,1728,1
+Mapillary,training,single,mixed street scenes,2333,1750,1
+Mapillary,training,single,mixed street scenes,2400,1800,10
+Mapillary,training,single,mixed street scenes,2448,1836,2
+Mapillary,training,single,mixed street scenes,2448,2048,8
+Mapillary,training,single,mixed street scenes,2448,2050,2
+Mapillary,training,single,mixed street scenes,2448,2448,12
+Mapillary,training,single,mixed street scenes,2448,3264,1
+Mapillary,training,single,mixed street scenes,2560,1440,45
+Mapillary,training,single,mixed street scenes,2560,1536,25
+Mapillary,training,single,mixed street scenes,2560,1537,9
+Mapillary,training,single,mixed street scenes,2560,1920,363
+Mapillary,training,single,mixed street scenes,2561,1921,3
+Mapillary,training,single,mixed street scenes,2576,1932,2
+Mapillary,training,single,mixed street scenes,2592,1456,30
+Mapillary,training,single,mixed street scenes,2592,1458,16
+Mapillary,training,single,mixed street scenes,2592,1552,3
+Mapillary,training,single,mixed street scenes,2592,1936,525
+Mapillary,training,single,mixed street scenes,2592,1944,380
+Mapillary,training,single,mixed street scenes,2593,1937,3
+Mapillary,training,single,mixed street scenes,2593,1945,4
+Mapillary,training,single,mixed street scenes,2608,1960,4
+Mapillary,training,single,mixed street scenes,2624,1968,26
+Mapillary,training,single,mixed street scenes,2688,1512,7
+Mapillary,training,single,mixed street scenes,2688,1520,11
+Mapillary,training,single,mixed street scenes,2704,1524,6
+Mapillary,training,single,mixed street scenes,2720,2040,1
+Mapillary,training,single,mixed street scenes,2736,3648,1
+Mapillary,training,single,mixed street scenes,2873,2150,2
+Mapillary,training,single,mixed street scenes,2880,1728,4
+Mapillary,training,single,mixed street scenes,2880,2160,7
+Mapillary,training,single,mixed street scenes,2976,2976,36
+Mapillary,training,single,mixed street scenes,2977,2977,1
+Mapillary,training,single,mixed street scenes,2988,3984,4
+Mapillary,training,single,mixed street scenes,3000,2250,54
+Mapillary,training,single,mixed street scenes,3008,2256,5
+Mapillary,training,single,mixed street scenes,3024,2016,6
+Mapillary,training,single,mixed street scenes,3052,2289,3
+Mapillary,training,single,mixed street scenes,3072,1728,2
+Mapillary,training,single,mixed street scenes,3096,4128,10
+Mapillary,training,single,mixed street scenes,3104,1744,2
+Mapillary,training,single,mixed street scenes,3120,4208,1
+Mapillary,training,single,mixed street scenes,3121,2341,3
+Mapillary,training,single,mixed street scenes,3153,2365,6
+Mapillary,training,single,mixed street scenes,3200,1800,6
+Mapillary,training,single,mixed street scenes,3200,2368,3
+Mapillary,training,single,mixed street scenes,3200,2400,73
+Mapillary,training,single,mixed street scenes,3232,2424,42
+Mapillary,training,single,mixed street scenes,3264,1836,445
+Mapillary,training,single,mixed street scenes,3264,1837,4
+Mapillary,training,single,mixed street scenes,3264,1840,22
+Mapillary,training,single,mixed street scenes,3264,1968,21
+Mapillary,training,single,mixed street scenes,3264,2176,1
+Mapillary,training,single,mixed street scenes,3264,2448,7603
+Mapillary,training,single,mixed street scenes,3265,2449,197
+Mapillary,training,single,mixed street scenes,3328,1872,4
+Mapillary,training,single,mixed street scenes,3456,2304,1
+Mapillary,training,single,mixed street scenes,3456,2592,8
+Mapillary,training,single,mixed street scenes,3456,5184,1
+Mapillary,training,single,mixed street scenes,3520,2640,3
+Mapillary,training,single,mixed street scenes,3552,2000,1
+Mapillary,training,single,mixed street scenes,3580,1810,3
+Mapillary,training,single,mixed street scenes,3600,2160,10
+Mapillary,training,single,mixed street scenes,3624,2109,1
+Mapillary,training,single,mixed street scenes,3648,2736,9
+Mapillary,training,single,mixed street scenes,3680,2760,301
+Mapillary,training,single,mixed street scenes,3840,2160,636
+Mapillary,training,single,mixed street scenes,3840,2304,2
+Mapillary,training,single,mixed street scenes,3920,2204,2
+Mapillary,training,single,mixed street scenes,3936,5248,1
+Mapillary,training,single,mixed street scenes,3968,2240,4
+Mapillary,training,single,mixed street scenes,3968,2976,1
+Mapillary,training,single,mixed street scenes,3984,2988,1374
+Mapillary,training,single,mixed street scenes,3985,2989,7
+Mapillary,training,single,mixed street scenes,4000,2240,9
+Mapillary,training,single,mixed street scenes,4000,2250,8
+Mapillary,training,single,mixed street scenes,4000,2443,1
+Mapillary,training,single,mixed street scenes,4000,3000,350
+Mapillary,training,single,mixed street scenes,4032,2268,29
+Mapillary,training,single,mixed street scenes,4032,2637,12
+Mapillary,training,single,mixed street scenes,4032,2933,12
+Mapillary,training,single,mixed street scenes,4032,3024,1490
+Mapillary,training,single,mixed street scenes,4033,3025,56
+Mapillary,training,single,mixed street scenes,4074,3060,1
+Mapillary,training,single,mixed street scenes,4096,2160,77
+Mapillary,training,single,mixed street scenes,4096,2304,25
+Mapillary,training,single,mixed street scenes,4096,3072,16
+Mapillary,training,single,mixed street scenes,4128,2322,2
+Mapillary,training,single,mixed street scenes,4128,2332,1
+Mapillary,training,single,mixed street scenes,4128,2500,1
+Mapillary,training,single,mixed street scenes,4128,2752,2
+Mapillary,training,single,mixed street scenes,4128,3096,548
+Mapillary,training,single,mixed street scenes,4128,3097,1
+Mapillary,training,single,mixed street scenes,4160,3120,468
+Mapillary,training,single,mixed street scenes,4160,3121,4
+Mapillary,training,single,mixed street scenes,4192,3104,1
+Mapillary,training,single,mixed street scenes,4208,3120,6
+Mapillary,training,single,mixed street scenes,4224,3136,1
+Mapillary,training,single,mixed street scenes,4224,3168,4
+Mapillary,training,single,mixed street scenes,4274,2214,1
+Mapillary,training,single,mixed street scenes,4320,2432,3
+Mapillary,training,single,mixed street scenes,4434,3456,1
+Mapillary,training,single,mixed street scenes,4496,3000,8
+Mapillary,training,single,mixed street scenes,4546,3030,2
+Mapillary,training,single,mixed street scenes,4590,2136,1
+Mapillary,training,single,mixed street scenes,4608,1752,1
+Mapillary,training,single,mixed street scenes,4608,1791,1
+Mapillary,training,single,mixed street scenes,4608,2086,3
+Mapillary,training,single,mixed street scenes,4608,2237,1
+Mapillary,training,single,mixed street scenes,4608,2316,1
+Mapillary,training,single,mixed street scenes,4608,2326,1
+Mapillary,training,single,mixed street scenes,4608,2414,4
+Mapillary,training,single,mixed street scenes,4608,2431,2
+Mapillary,training,single,mixed street scenes,4608,2592,218
+Mapillary,training,single,mixed street scenes,4608,3072,4
+Mapillary,training,single,mixed street scenes,4608,3456,460
+Mapillary,training,single,mixed street scenes,4900,2709,1
+Mapillary,training,single,mixed street scenes,5152,3888,24
+Mapillary,training,single,mixed street scenes,5184,3456,7
+Mapillary,training,single,mixed street scenes,5248,3936,184
+Mapillary,training,single,mixed street scenes,5312,2988,143
+Mapillary,training,single,mixed street scenes,5376,3744,1
+Mapillary,training,single,mixed street scenes,5376,3752,27
+Mapillary,training,single,mixed street scenes,5664,4240,2
+Mapillary,training,single,mixed street scenes,6528,3680,2
+Mapillary,validation,single,mixed street scenes,800,600,1
+Mapillary,validation,single,mixed street scenes,1024,768,4
+Mapillary,validation,single,mixed street scenes,1280,720,7
+Mapillary,validation,single,mixed street scenes,1280,960,3
+Mapillary,validation,single,mixed street scenes,1500,2000,1
+Mapillary,validation,single,mixed street scenes,1521,1140,1
+Mapillary,validation,single,mixed street scenes,1600,1184,3
+Mapillary,validation,single,mixed street scenes,1600,1200,11
+Mapillary,validation,single,mixed street scenes,1624,1234,5
+Mapillary,validation,single,mixed street scenes,1800,1200,1
+Mapillary,validation,single,mixed street scenes,1920,1080,69
+Mapillary,validation,single,mixed street scenes,2000,1500,2
+Mapillary,validation,single,mixed street scenes,2012,1341,3
+Mapillary,validation,single,mixed street scenes,2012,1509,1
+Mapillary,validation,single,mixed street scenes,2013,1342,2
+Mapillary,validation,single,mixed street scenes,2048,1520,2
+Mapillary,validation,single,mixed street scenes,2048,1536,47
+Mapillary,validation,single,mixed street scenes,2048,1537,1
+Mapillary,validation,single,mixed street scenes,2048,2048,2
+Mapillary,validation,single,mixed street scenes,2400,1800,1
+Mapillary,validation,single,mixed street scenes,2448,2448,2
+Mapillary,validation,single,mixed street scenes,2560,1440,3
+Mapillary,validation,single,mixed street scenes,2560,1536,3
+Mapillary,validation,single,mixed street scenes,2560,1537,1
+Mapillary,validation,single,mixed street scenes,2560,1920,37
+Mapillary,validation,single,mixed street scenes,2592,1456,5
+Mapillary,validation,single,mixed street scenes,2592,1458,1
+Mapillary,validation,single,mixed street scenes,2592,1936,46
+Mapillary,validation,single,mixed street scenes,2592,1944,41
+Mapillary,validation,single,mixed street scenes,2593,1937,1
+Mapillary,validation,single,mixed street scenes,2608,1960,1
+Mapillary,validation,single,mixed street scenes,2624,1968,3
+Mapillary,validation,single,mixed street scenes,2688,1512,2
+Mapillary,validation,single,mixed street scenes,2688,1520,1
+Mapillary,validation,single,mixed street scenes,2747,2060,1
+Mapillary,validation,single,mixed street scenes,2880,2160,1
+Mapillary,validation,single,mixed street scenes,2976,2976,3
+Mapillary,validation,single,mixed street scenes,2988,3984,1
+Mapillary,validation,single,mixed street scenes,3000,2250,7
+Mapillary,validation,single,mixed street scenes,3008,2256,2
+Mapillary,validation,single,mixed street scenes,3024,2016,1
+Mapillary,validation,single,mixed street scenes,3052,2289,1
+Mapillary,validation,single,mixed street scenes,3072,1728,1
+Mapillary,validation,single,mixed street scenes,3096,4128,2
+Mapillary,validation,single,mixed street scenes,3097,4129,1
+Mapillary,validation,single,mixed street scenes,3200,2400,14
+Mapillary,validation,single,mixed street scenes,3232,2424,2
+Mapillary,validation,single,mixed street scenes,3264,1836,59
+Mapillary,validation,single,mixed street scenes,3264,1837,1
+Mapillary,validation,single,mixed street scenes,3264,1840,6
+Mapillary,validation,single,mixed street scenes,3264,2448,804
+Mapillary,validation,single,mixed street scenes,3265,2449,15
+Mapillary,validation,single,mixed street scenes,3328,1872,1
+Mapillary,validation,single,mixed street scenes,3456,2592,2
+Mapillary,validation,single,mixed street scenes,3580,1810,1
+Mapillary,validation,single,mixed street scenes,3600,2160,1
+Mapillary,validation,single,mixed street scenes,3680,2760,29
+Mapillary,validation,single,mixed street scenes,3840,2160,67
+Mapillary,validation,single,mixed street scenes,3920,2160,1
+Mapillary,validation,single,mixed street scenes,3968,2240,1
+Mapillary,validation,single,mixed street scenes,3984,2988,170
+Mapillary,validation,single,mixed street scenes,3985,2989,3
+Mapillary,validation,single,mixed street scenes,4000,2240,1
+Mapillary,validation,single,mixed street scenes,4000,2250,2
+Mapillary,validation,single,mixed street scenes,4000,3000,42
+Mapillary,validation,single,mixed street scenes,4032,2268,7
+Mapillary,validation,single,mixed street scenes,4032,2637,1
+Mapillary,validation,single,mixed street scenes,4032,3024,159
+Mapillary,validation,single,mixed street scenes,4033,3025,5
+Mapillary,validation,single,mixed street scenes,4096,2160,5
+Mapillary,validation,single,mixed street scenes,4096,2304,3
+Mapillary,validation,single,mixed street scenes,4096,3072,3
+Mapillary,validation,single,mixed street scenes,4128,2322,1
+Mapillary,validation,single,mixed street scenes,4128,2332,1
+Mapillary,validation,single,mixed street scenes,4128,3096,61
+Mapillary,validation,single,mixed street scenes,4160,3120,49
+Mapillary,validation,single,mixed street scenes,4160,3121,1
+Mapillary,validation,single,mixed street scenes,4208,3120,1
+Mapillary,validation,single,mixed street scenes,4320,2432,1
+Mapillary,validation,single,mixed street scenes,4608,2335,1
+Mapillary,validation,single,mixed street scenes,4608,2592,26
+Mapillary,validation,single,mixed street scenes,4608,3456,65
+Mapillary,validation,single,mixed street scenes,5152,3888,3
+Mapillary,validation,single,mixed street scenes,5184,3456,1
+Mapillary,validation,single,mixed street scenes,5248,3936,25
+Mapillary,validation,single,mixed street scenes,5312,2988,17
+Mapillary,validation,single,mixed street scenes,5376,3752,7
+OxfordRobotCar,2019-01-10 partial centre RGB,centre,unknown,1280,960,584
+4seasons,recording_2020-10-08_09-30-57,left,business fall,800,400,17280
+4seasons,recording_2020-10-08_09-30-57,right,business fall,800,400,17280
+4seasons,recording_2021-01-07_13-12-23,left,business winter,800,400,12023
+4seasons,recording_2021-01-07_13-12-23,right,business winter,800,400,12023
+4seasons,recording_2020-12-22_11-54-24,left,garage December,800,400,9775
+4seasons,recording_2020-12-22_11-54-24,right,garage December,800,400,9775
+4seasons,recording_2020-12-22_12-04-35,left,garage December,800,400,7793
+4seasons,recording_2020-12-22_12-04-35,right,garage December,800,400,7793
+4seasons,recording_2021-02-25_13-39-06,left,garage February,800,400,5488
+4seasons,recording_2021-02-25_13-39-06,right,garage February,800,400,5488
+4seasons,recording_2021-05-10_19-15-19,left,May evening,800,400,5257
+4seasons,recording_2021-05-10_19-15-19,right,May evening,800,400,5257
+Local extracted ROS2,extracted_images_ros2,unknown,unknown,640,480,6837
+CARLA,pair_01_extreme_rain_fog,left,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_01_extreme_rain_fog,left,ExtremeRainFog; lap=1,1280,720,1551
+CARLA,pair_01_extreme_rain_fog,right,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_01_extreme_rain_fog,right,ExtremeRainFog; lap=1,1280,720,1551
+CARLA,pair_02_deep_night,left,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_02_deep_night,left,DeepNight; lap=1,1280,720,1550
+CARLA,pair_02_deep_night,right,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_02_deep_night,right,DeepNight; lap=1,1280,720,1550
+CARLA,pair_03_dense_fog_overcast,left,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_03_dense_fog_overcast,left,DenseFogOvercast; lap=1,1280,720,1550
+CARLA,pair_03_dense_fog_overcast,right,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_03_dense_fog_overcast,right,DenseFogOvercast; lap=1,1280,720,1550
+CARLA,pair_04_extreme_sunset_glare,left,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_04_extreme_sunset_glare,left,ExtremeSunsetGlare; lap=1,1280,720,1551
+CARLA,pair_04_extreme_sunset_glare,right,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_04_extreme_sunset_glare,right,ExtremeSunsetGlare; lap=1,1280,720,1551
+CARLA,pair_05_clear_noon_repeat,left,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_05_clear_noon_repeat,left,ClearNoon; lap=1,1280,720,1551
+CARLA,pair_05_clear_noon_repeat,right,ClearNoon; lap=0,1280,720,1520
+CARLA,pair_05_clear_noon_repeat,right,ClearNoon; lap=1,1280,720,1551

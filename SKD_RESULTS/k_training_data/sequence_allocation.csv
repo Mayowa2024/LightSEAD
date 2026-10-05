@@ -1,0 +1,25 @@
+dataset,split,subset,count,candidate_pool,first_source_index,last_source_index,minimum_selected_index_gap
+Mapillary,train,training,2000,18000,13,17997,1
+Mapillary,val,validation,600,1997,1,1998,1
+KITTI,train,00,134,4540,0,4540,34
+KITTI,train,01,134,1100,0,1100,8
+KITTI,train,02,134,4661,0,4660,35
+KITTI,train,03,133,801,0,800,6
+KITTI,train,04,133,271,0,270,2
+KITTI,train,05,133,2761,0,2760,20
+KITTI,train,07,133,1101,0,1100,8
+KITTI,train,09,133,1591,0,1590,12
+KITTI,train,10,133,1201,0,1200,9
+KITTI,val,08,400,4071,0,4070,10
+4Seasons,train,recording_2020-03-26_13-32-55,250,11120,0,11120,44
+4Seasons,train,recording_2020-10-07_14-53-52,250,9486,0,9486,38
+4Seasons,train,recording_2020-10-08_09-30-57,250,17279,0,17279,69
+4Seasons,train,recording_2020-12-22_11-54-24,250,9775,0,9774,39
+4Seasons,train,recording_2020-12-22_12-04-35,250,7792,0,7792,31
+4Seasons,train,recording_2021-02-25_13-39-06,250,5487,0,5487,22
+4Seasons,val,recording_2021-01-07_13-12-23,200,12022,0,12022,60
+4Seasons,val,recording_2021-05-10_19-15-19,200,5257,0,5256,26
+RobotCar,train,2019-01-10 partial centre RGB,150,350,0,349,2
+RobotCar,val,2019-01-10 partial centre RGB,50,116,468,583,2
+Local ROS2,train,extracted_images_ros2,150,4102,0,4101,27
+Local ROS2,val,extracted_images_ros2,50,1367,5470,6836,27

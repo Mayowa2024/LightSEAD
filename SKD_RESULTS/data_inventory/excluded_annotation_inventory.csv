@@ -1,0 +1,13 @@
+path,count,type
+/home/teleopbike/Documents/mapillary vistas dataset/training/v1.2/instances,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/training/v1.2/labels,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/training/v1.2/panoptic,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/training/v2.0/instances,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/training/v2.0/labels,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/training/v2.0/panoptic,18000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v1.2/instances,2000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v1.2/labels,2000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v1.2/panoptic,2000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v2.0/instances,2000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v2.0/labels,2000,segmentation/instance/panoptic annotations
+/home/teleopbike/Documents/mapillary vistas dataset/validation/v2.0/panoptic,2000,segmentation/instance/panoptic annotations
