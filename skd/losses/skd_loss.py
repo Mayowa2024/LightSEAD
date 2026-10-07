@@ -123,6 +123,219 @@ class KLoss(nn.Module):
         }
 
 
+class VEquivarianceLoss(nn.Module):
+    """
+    Contrastive equivariance loss for the V head.
+
+    The V head learns that a feature observed at point p
+    in the source image should correspond to the feature
+    observed at H(p) in the transformed image.
+
+    Correct pairs lie on the diagonal of the similarity matrix.
+    All other pairs act as negatives.
+    """
+
+    def __init__(self, temperature=0.1):
+        super().__init__()
+
+        if temperature <= 0:
+            raise ValueError(
+                "temperature must be greater than zero."
+            )
+
+        self.temperature = temperature
+
+
+    def forward(
+        self,
+        source_features,
+        transformed_features
+    ):
+
+        # --------------------------------------------------
+        # Shape checks
+        # --------------------------------------------------
+
+        if source_features.ndim != 2:
+            raise ValueError(
+                "source_features must have shape [N, C]. "
+                f"Got {source_features.shape}"
+            )
+
+        if transformed_features.ndim != 2:
+            raise ValueError(
+                "transformed_features must have shape [N, C]. "
+                f"Got {transformed_features.shape}"
+            )
+
+        if source_features.shape != transformed_features.shape:
+            raise ValueError(
+                "source_features and transformed_features "
+                "must have identical shapes. "
+                f"Got source={source_features.shape}, "
+                f"transformed={transformed_features.shape}"
+            )
+
+        num_points = source_features.shape[0]
+
+        if num_points < 2:
+            raise ValueError(
+                "VEquivarianceLoss requires at least "
+                "two valid corresponding keypoints."
+            )
+
+
+        # --------------------------------------------------
+        # Normalize feature vectors
+        #
+        # After normalization, dot product becomes
+        # cosine similarity.
+        # --------------------------------------------------
+
+        source_features = F.normalize(
+            source_features,
+            p=2,
+            dim=1
+        )
+
+        transformed_features = F.normalize(
+            transformed_features,
+            p=2,
+            dim=1
+        )
+
+
+        # --------------------------------------------------
+        # Similarity matrix
+        #
+        # Shape:
+        # [N, C] @ [C, N] -> [N, N]
+        #
+        # similarity[i, j] measures how similar
+        # source point i is to transformed point j.
+        # --------------------------------------------------
+
+        similarity = (
+            source_features
+            @
+            transformed_features.T
+        )
+
+        similarity = (
+            similarity
+            /
+            self.temperature
+        )
+
+
+        # --------------------------------------------------
+        # Correct correspondences are on the diagonal:
+        #
+        # source p0 -> transformed H(p0)
+        # source p1 -> transformed H(p1)
+        # source p2 -> transformed H(p2)
+        # ...
+        # --------------------------------------------------
+
+        labels = torch.arange(
+            num_points,
+            device=similarity.device
+        )
+
+
+        # --------------------------------------------------
+        # Forward correspondence:
+        #
+        # source -> transformed
+        # --------------------------------------------------
+
+        forward_loss = F.cross_entropy(
+            similarity,
+            labels
+        )
+
+
+        # --------------------------------------------------
+        # Backward correspondence:
+        #
+        # transformed -> source
+        #
+        # Makes the objective symmetric.
+        # --------------------------------------------------
+
+        backward_loss = F.cross_entropy(
+            similarity.T,
+            labels
+        )
+
+
+        # --------------------------------------------------
+        # Final V loss
+        # --------------------------------------------------
+
+        loss = 0.5 * (
+            forward_loss
+            +
+            backward_loss
+        )
+
+
+        # --------------------------------------------------
+        # Diagnostic metrics
+        # --------------------------------------------------
+
+        with torch.no_grad():
+
+            forward_predictions = (
+                similarity.argmax(dim=1)
+            )
+
+            backward_predictions = (
+                similarity.argmax(dim=0)
+            )
+
+            forward_accuracy = (
+                forward_predictions == labels
+            ).float().mean()
+
+            backward_accuracy = (
+                backward_predictions == labels
+            ).float().mean()
+
+            correspondence_accuracy = (
+                0.5
+                *
+                (
+                    forward_accuracy
+                    +
+                    backward_accuracy
+                )
+            )
+
+            positive_similarity = (
+                source_features
+                *
+                transformed_features
+            ).sum(dim=1).mean()
+
+
+        return {
+            "loss": loss,
+
+            "forward_loss":
+                forward_loss.detach(),
+
+            "backward_loss":
+                backward_loss.detach(),
+
+            "correspondence_accuracy":
+                correspondence_accuracy.detach(),
+
+            "positive_similarity":
+                positive_similarity.detach()
+        }
+
+
 def main():
 
     # --------------------------------------------------
@@ -251,8 +464,118 @@ def main():
         )
 
 
+def test_v_loss():
+
+    torch.manual_seed(42)
+
+    num_points = 64
+    channels = 32
+
+    # --------------------------------------------------
+    # GOOD CASE
+    #
+    # Each transformed feature is almost the same
+    # as its corresponding source feature.
+    # --------------------------------------------------
+
+    source_features = torch.randn(
+        num_points,
+        channels,
+        requires_grad=True
+    )
+
+    transformed_features = (
+        source_features.detach()
+        +
+        0.05 * torch.randn(
+            num_points,
+            channels
+        )
+    )
+
+    transformed_features.requires_grad_(True)
+
+    criterion = VEquivarianceLoss(
+        temperature=0.1
+    )
+
+    result = criterion(
+        source_features,
+        transformed_features
+    )
+
+    print("\n--- GOOD CORRESPONDENCE TEST ---")
+
+    print(
+        "V loss:",
+        result["loss"].item()
+    )
+
+    print(
+        "Correspondence accuracy:",
+        result["correspondence_accuracy"].item()
+    )
+
+    print(
+        "Positive similarity:",
+        result["positive_similarity"].item()
+    )
+
+    # Backpropagation
+    result["loss"].backward()
+
+    print(
+        "Source gradient exists:",
+        source_features.grad is not None
+    )
+
+    print(
+        "Transformed gradient exists:",
+        transformed_features.grad is not None
+    )
+
+
+    # --------------------------------------------------
+    # BAD CASE
+    #
+    # Completely unrelated features.
+    # --------------------------------------------------
+
+    random_source = torch.randn(
+        num_points,
+        channels
+    )
+
+    random_transformed = torch.randn(
+        num_points,
+        channels
+    )
+
+    bad_result = criterion(
+        random_source,
+        random_transformed
+    )
+
+    print("\n--- RANDOM CORRESPONDENCE TEST ---")
+
+    print(
+        "V loss:",
+        bad_result["loss"].item()
+    )
+
+    print(
+        "Correspondence accuracy:",
+        bad_result["correspondence_accuracy"].item()
+    )
+
+    print(
+        "Positive similarity:",
+        bad_result["positive_similarity"].item()
+    )
+
+
 if __name__ == "__main__":
-    main()
+    test_v_loss()
 
 
 
