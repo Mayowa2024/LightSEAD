@@ -1,6 +1,3 @@
-from turtle import forward
-
-from huggingface_hub import Padding
 import torch
 import torch.nn as nn
 
@@ -39,9 +36,25 @@ class KHead(PredictionHead):
     pass
 
 class VHead(PredictionHead):
-    pass
+    def forward(self,x,return_features=False):
 
-class AHead(PredictionHead):
+        x=self.head[0](x)
+        x=self.head[1](x)
+        v_features=self.head[2](x)
+
+        v_logits=self.head[3](v_features)
+
+        if return_features:
+            return v_logits, v_features
+
+        return v_logits
+
+
+class AHead(VHead):
+    """Independent appearance branch; exposes 32-D features like V.
+
+    Default scalar-output behavior and state-dict keys remain compatible.
+    """
     pass
 
 if __name__=="__main__":
@@ -64,4 +77,11 @@ if __name__=="__main__":
     print("K shape:", k.shape)
     print("V shape:", v.shape)
     print("A shape:", a.shape)
+
+    print(
+        "K and V share weights:",
+        k_head.head[0].weight.data_ptr()
+        ==
+        v_head.head[0].weight.data_ptr()
+    )
 
