@@ -12,11 +12,15 @@ Use Python 3.10 or newer.
 python -m pip install -r requirements.txt
 python infer.py image.jpg --mode full --output keypoints.npz
 python infer.py image.jpg --mode coarse --max-points 1000 --output coarse.npz
+python infer.py image.jpg --nms-radius 1 --output peaks.npz
 ```
 
 The CLI uses CUDA when available. Pass `--device cpu` to run on the CPU.
 The default score threshold is 0.5 with no NMS or point cap. When a cap is
 specified, the detector keeps up to that many points in descending score order.
+Use `--nms-radius 1` for a 3 × 3 local-maximum filter before the point cap.
+The radius is measured on the response map, which has half the network input
+resolution in Coarse mode. Equal-scoring local maxima are retained.
 
 Each output archive contains `xy` (an N × 2 array of original-image pixel
 coordinates) and `scores` (N detection scores).
