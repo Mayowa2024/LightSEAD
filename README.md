@@ -1,4 +1,27 @@
-# SKD: SLAM-Aware Keypoint Detector
+# LightSEAD
+
+LightSEAD is a single-image keypoint detector with 84,289 learned parameters.
+Full and Coarse share the same weights. Coarse reduces the network input to
+half resolution and maps detections back to the original image coordinates.
+
+## Run inference
+
+Use Python 3.10 or newer.
+
+```bash
+python -m pip install -r requirements.txt
+python infer.py image.jpg --mode full --output keypoints.npz
+python infer.py image.jpg --mode coarse --max-points 1000 --output coarse.npz
+```
+
+The CLI uses CUDA when available. Pass `--device cpu` to run on the CPU.
+The default score threshold is 0.5 with no NMS or point cap. When a cap is
+specified, the detector keeps up to that many points in descending score order.
+
+Each output archive contains `xy` (an N × 2 array of original-image pixel
+coordinates) and `scores` (N detection scores).
+
+## SKD research background
 
 ## Motivation and Research Gap
 Visual SLAM depends on local features that remain useful as the camera and environment change. Conventional
