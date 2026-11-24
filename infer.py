@@ -9,6 +9,7 @@ import torch
 from torch import nn
 from torch.nn.functional import interpolate, max_pool2d
 
+from lightsead_selection import select_balanced
 from skd.models.encoder import SKDEncoder
 from skd.models.heads import KHead
 
@@ -36,17 +37,20 @@ def resize(image, shape):
 
 
 @torch.inference_mode()
-def detect(model, image, *, mode="full", threshold=0.5, max_points=None, nms_radius=0):
+def detect(model, image, *, mode="full", threshold=None, max_points=None, nms_radius=0, spatial_balanced=False):
     """Return (x, y) coordinates in input-image pixels and their scores."""
     if mode not in ("full", "coarse"):
         raise ValueError("mode must be full or coarse")
-    if not 0 <= threshold <= 1:
+    if threshold is not None and not 0 <= threshold <= 1:
         raise ValueError("threshold must be between 0 and 1")
     if max_points is not None and max_points < 1:
         raise ValueError("max_points must be positive")
 
     if nms_radius < 0:
         raise ValueError("nms_radius must be nonnegative")
+
+    if spatial_balanced and (threshold is not None or nms_radius):
+        raise ValueError("spatial balancing uses its own suppression and no score threshold")
 
     rgb = np.array(image.convert("RGB"), copy=True)
     height, width = rgb.shape[:2]
@@ -59,7 +63,18 @@ def detect(model, image, *, mode="full", threshold=0.5, max_points=None, nms_rad
     if mode == "coarse":
         tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
     probabilities = model(tensor).float().sigmoid()[0, 0]
-    keep = probabilities >= threshold
+    if spatial_balanced:
+        sh, sw = probabilities.shape
+        scale = np.array([w / width, h / height])
+        ratio = np.array([sw / w, sh / h])
+        offset = (0.5 / ratio - 0.5) / scale
+        scale *= ratio
+        indices = select_balanced(probabilities, scale, offset, (height, width), max_points or 500)
+        flat_ids = indices.cpu().numpy()
+        xy = np.column_stack((flat_ids % sw, flat_ids // sw)) / scale + offset
+        return xy, probabilities.flatten()[indices].cpu().numpy()
+
+    keep = probabilities >= (0.5 if threshold is None else threshold)
     if nms_radius:
         local_maxima = max_pool2d(
             probabilities[None], 2 * nms_radius + 1, stride=1, padding=nms_radius
@@ -82,21 +97,26 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("keypoints.npz"))
     parser.add_argument("--mode", choices=("full", "coarse"), default="full")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--threshold", type=float)
     parser.add_argument("--max-points", type=int)
     parser.add_argument("--nms-radius", type=int, default=0, help="NMS radius in response-map pixels")
+    parser.add_argument("--spatial-balanced", action="store_true",
+                        help="Use grid-balanced selection with a default budget of 500")
     args = parser.parse_args()
-    if not 0 <= args.threshold <= 1:
+    if args.threshold is not None and not 0 <= args.threshold <= 1:
         parser.error("--threshold must be between 0 and 1")
     if args.max_points is not None and args.max_points < 1:
         parser.error("--max-points must be positive")
     if args.nms_radius < 0:
         parser.error("--nms-radius must be nonnegative")
+    if args.spatial_balanced and (args.threshold is not None or args.nms_radius):
+        parser.error("--spatial-balanced uses its own suppression and no score threshold")
     model = load_model(args.device)
     with Image.open(args.image) as image:
         xy, scores = detect(
             model, image, mode=args.mode, threshold=args.threshold,
             max_points=args.max_points, nms_radius=args.nms_radius,
+            spatial_balanced=args.spatial_balanced,
         )
     with args.output.open("wb") as output:
         np.savez_compressed(output, xy=xy, scores=scores)

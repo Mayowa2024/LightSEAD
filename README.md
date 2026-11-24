@@ -25,6 +25,21 @@ resolution in Coarse mode. Equal-scoring local maxima are retained.
 Each output archive contains `xy` (an N × 2 array of original-image pixel
 coordinates) and `scores` (N detection scores).
 
+### Spatially balanced NMS
+
+```bash
+python infer.py image.jpg --mode full --spatial-balanced --output balanced.npz
+python infer.py image.jpg --mode coarse --spatial-balanced --output coarse-balanced.npz
+```
+
+This mode divides the original image into a 16 × 8 grid. Each cell selects
+its highest-scoring available points and suppresses neighbours within four
+original-image pixels inside that cell. The default budget is 500 points
+(three or four per cell). Use `--max-points` to set a different budget.
+Cells with insufficient candidates return fewer points. Results are ordered
+by cell, then by selection order within that cell. This mode uses the dense
+response map without a score threshold.
+
 ## SKD research background
 
 ## Motivation and Research Gap
