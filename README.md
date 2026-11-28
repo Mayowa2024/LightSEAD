@@ -6,7 +6,7 @@ half resolution and maps detections back to the original image coordinates.
 
 ## KITTI 06 tracking demo
 
-![LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_demo.gif)
+![LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_benchmark_fps.gif)
 
 Each row shows the same consecutive frames with forward–backward KLT
 correspondences and retained tracks out of 500 SB-NMS source points.
