@@ -25,7 +25,7 @@ class ConvBlock(nn.Module):
     def forward(self,x):
         return self.block(x)
 
-class SKDEncoder(nn.Module):
+class LightSEADEncoder(nn.Module):
     def __init__(self):
         super().__init__()
 
@@ -63,7 +63,7 @@ class SKDEncoder(nn.Module):
 
 
 if __name__=="__main__":
-    model=SKDEncoder()
+    model=LightSEADEncoder()
     image = torch.randn(
         2,      # batch
         3,      # RGB

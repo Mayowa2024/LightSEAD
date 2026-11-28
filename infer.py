@@ -10,8 +10,8 @@ from torch import nn
 from torch.nn.functional import interpolate, max_pool2d
 
 from lightsead_selection import select_balanced
-from skd.models.encoder import SKDEncoder
-from skd.models.heads import KHead
+from lightsead.models.encoder import LightSEADEncoder
+from lightsead.models.heads import KHead
 
 WEIGHTS = Path(__file__).resolve().with_name("lightsead.pt")
 
@@ -19,7 +19,7 @@ WEIGHTS = Path(__file__).resolve().with_name("lightsead.pt")
 class LightSEAD(nn.Module):
     def __init__(self):
         super().__init__()
-        self.encoder = SKDEncoder()
+        self.encoder = LightSEADEncoder()
         self.k_head = KHead()
 
     def forward(self, image):
