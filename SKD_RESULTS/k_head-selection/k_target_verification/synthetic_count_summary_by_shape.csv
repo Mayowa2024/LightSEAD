@@ -1,7 +1,0 @@
-shape,num_images,mean_gt_keypoints,mean_detected_keypoints,mean_count_difference,mean_absolute_count_error,min_detected_keypoints,max_detected_keypoints
-triangle,20,3.0,5.8,2.8,2.8,4,7
-square,20,4.0,7.3,3.3,3.3,4,10
-rectangle,20,4.0,6.75,2.75,2.75,4,12
-pentagon,20,5.0,8.25,3.25,3.25,5,11
-hexagon,20,6.0,10.1,4.1,4.1,8,12
-circle,20,0.0,5.9,5.9,5.9,2,21

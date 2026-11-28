@@ -1,3 +1,0 @@
-dataset,subset,total_source_images,train_block_first,train_block_last,buffer_first,buffer_last,unused_buffer_images,val_block_first,val_block_last,buffer_boundary_time_seconds
-RobotCar,2019-01-10 partial centre RGB,584,0,349,350,467,118,468,583,24.063128
-Local ROS2,extracted_images_ros2,6837,0,4101,4102,5469,1368,5470,6836,129.385635427

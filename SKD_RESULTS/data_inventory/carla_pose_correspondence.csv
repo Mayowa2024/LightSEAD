@@ -1,6 +1,0 @@
-subset,reference,shared_indices,median_position_difference_m,max_position_difference_m,max_yaw_difference_deg,notes
-pair_01_extreme_rain_fog,pair_01_extreme_rain_fog,3071,0.0,0.0,0.0,Vehicle poses at equal image indices; identical configured camera geometry.
-pair_02_deep_night,pair_01_extreme_rain_fog,3070,3.433167454690366e-05,0.2270548342275957,2.122772216796875,Vehicle poses at equal image indices; identical configured camera geometry.
-pair_03_dense_fog_overcast,pair_01_extreme_rain_fog,3070,0.0001121240057539972,0.510325132550784,4.0670623779296875,Vehicle poses at equal image indices; identical configured camera geometry.
-pair_04_extreme_sunset_glare,pair_01_extreme_rain_fog,3071,0.0,0.0,0.0,Vehicle poses at equal image indices; identical configured camera geometry.
-pair_05_clear_noon_repeat,pair_01_extreme_rain_fog,3071,2.7508199523655717e-05,0.0024724212266698763,0.0338740348815918,Vehicle poses at equal image indices; identical configured camera geometry.
