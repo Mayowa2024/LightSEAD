@@ -40,6 +40,15 @@ Cells with insufficient candidates return fewer points. Results are ordered
 by cell, then by selection order within that cell. This mode uses the dense
 response map without a score threshold.
 
+### KITTI 06 tracking example
+
+![LightSEAD Full and Coarse SB-NMS tracks between KITTI 06 frames 000203 and 000204](assets/lightsead_kitti06_readme_matches.png)
+
+Both modes select 500 source keypoints with spatially balanced NMS.
+Forward–backward KLT retains 368 tracks for Full and 372 for Coarse.
+Dots mark all retained endpoints, with one connecting line per occupied
+display cell to keep the matches readable.
+
 ## Reproduce KITTI 06 pose evaluation
 
 Use the KITTI Odometry grayscale images, calibration, and ground-truth poses.
