@@ -6,12 +6,12 @@ half resolution and maps detections back to the original image coordinates.
 
 ## KITTI 06 tracking demo
 
-![LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_benchmark_fps.gif)
+![LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_pair_fps.gif)
 
 Each row shows the same consecutive frames with forward–backward KLT
 correspondences and retained tracks out of 500 SB-NMS source points.
-The FPS overlay is calculated from the median KITTI 06 frontend latency
-over all 1,100 pairs on an RTX 4070 Laptop GPU.
+The FPS overlay is the reciprocal of the recorded KITTI 06 frontend latency
+for each displayed pair on an RTX 4070 Laptop GPU.
 
 ## Run inference
 
