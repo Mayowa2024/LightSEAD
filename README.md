@@ -58,10 +58,16 @@ The evaluation covers 1,100 consecutive pairs with a 500-point spatial budget.
 Pose AUC uses the maximum of the rotation error and the sign-folded
 translation-direction error. Full is the default mode.
 
-| Mode | Pose AUC @5° / @10° / @20° |
-| --- | --- |
-| Full | 65.74 / 81.45 / 90.43 |
-| Coarse | 62.95 / 80.27 / 89.90 |
+| Mode | Backend | Pose AUC @5° / @10° / @20° (%) |
+| --- | --- | --- |
+| Full | PyTorch FP32 | 65.74 / 81.45 / 90.43 |
+| Full | TensorRT FP16 | 65.37 / 81.44 / 90.47 |
+| Coarse | PyTorch FP32 | 62.95 / 80.27 / 89.90 |
+| Coarse | TensorRT FP16 | 64.41 / 81.06 / 90.33 |
+
+The TensorRT FP16 rows come from separate runs on the same 1,100 pairs
+with the same 500-point spatial budget and eight OpenCV threads.
+The evaluation commands above run PyTorch FP32.
 
 ## Export the detector
 
