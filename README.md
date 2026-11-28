@@ -44,19 +44,24 @@ response map without a score threshold.
 
 Use the KITTI Odometry grayscale images, calibration, and ground-truth poses.
 Pass the directory containing `sequences/06/image_0/`, `sequences/06/calib.txt`,
-and `poses/06.txt`. The evaluator uses CUDA for LightSEAD Full in PyTorch FP32
+and `poses/06.txt`. The evaluator uses CUDA for LightSEAD in PyTorch FP32
 and eight OpenCV threads for forward–backward KLT and visual pose estimation.
 Verified with PyTorch 2.8, torchvision 0.23, and OpenCV 4.10.
 
 ```bash
 python -m pip install opencv-python torchvision
-python evaluate_kitti06.py /path/to/KITTI/dataset --output kitti06_pairs.csv
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode full --output kitti06_full.csv
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode coarse --output kitti06_coarse.csv
 ```
 
 The evaluation covers 1,100 consecutive pairs with a 500-point spatial budget.
 Pose AUC uses the maximum of the rotation error and the sign-folded
-translation-direction error. The reference AUC at 5°, 10°, and 20° is
-65.74%, 81.45%, and 90.43%, respectively.
+translation-direction error. Full is the default mode.
+
+| Mode | Pose AUC @5° / @10° / @20° |
+| --- | --- |
+| Full | 65.74 / 81.45 / 90.43 |
+| Coarse | 62.95 / 80.27 / 89.90 |
 
 ## Export the detector
 

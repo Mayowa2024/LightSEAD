@@ -12,7 +12,7 @@ import torch
 
 from torchvision.transforms.functional import resize
 
-from infer import load_model
+from infer import load_model, resize as resize_tensor
 from lightsead_selection import select_balanced
 
 
@@ -88,7 +88,7 @@ def auc(errors, threshold):
 
 
 @torch.inference_mode()
-def detect_points(model, path):
+def detect_points(model, path, mode):
     with Image.open(path) as image:
         rgb = np.array(image.convert("RGB"), copy=True)
     height, width = rgb.shape[:2]
@@ -98,15 +98,23 @@ def detect_points(model, path):
     if (h, w) != (height, width):
         image = resize(image, [h, w], antialias=True)
     image.clamp_(0, 1)
-    response = model(image[None].cuda()).float().sigmoid()[0, 0]
-    actual_scale = np.array([w / width, h / height])
-    indices = select_balanced(response, actual_scale, (0, 0), (height, width), 500).cpu().numpy()
-    return np.column_stack((indices % w, indices // w)) / actual_scale
+    tensor = image[None].cuda()
+    if mode == "coarse":
+        tensor = resize_tensor(tensor, ((h + 1) // 2, (w + 1) // 2))
+    response = model(tensor).float().sigmoid()[0, 0]
+    response_height, response_width = response.shape
+    scale = np.array([w / width, h / height])
+    ratio = np.array([response_width / w, response_height / h])
+    offset = (0.5 / ratio - 0.5) / scale
+    response_scale = scale * ratio
+    indices = select_balanced(response, response_scale, offset, (height, width), 500).cpu().numpy()
+    return np.column_stack((indices % response_width, indices // response_width)) / response_scale + offset
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path, help="KITTI odometry root with sequences/ and poses/")
+    parser.add_argument("--mode", choices=("full", "coarse"), default="full")
     parser.add_argument("--output", type=Path, default=Path("kitti06_pairs.csv"))
     args = parser.parse_args()
     sequence = args.dataset / "sequences" / "06"
@@ -134,7 +142,7 @@ def main():
     for i in [*range(8), *range(1100)]:
         source = cv.imread(str(paths[i]), cv.IMREAD_GRAYSCALE)
         target = cv.imread(str(paths[i + 1]), cv.IMREAD_GRAYSCALE)
-        xy = detect_points(model, paths[i])
+        xy = detect_points(model, paths[i], args.mode)
         p, q = track(source, target, xy)
         estimate = estimate_pose(p, q, intrinsics)
         rotation, translation = pose_errors(estimate, np.linalg.solve(poses[i + 1], poses[i]))
