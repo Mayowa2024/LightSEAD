@@ -40,6 +40,42 @@ Cells with insufficient candidates return fewer points. Results are ordered
 by cell, then by selection order within that cell. This mode uses the dense
 response map without a score threshold.
 
+## Reproduce KITTI 06 pose evaluation
+
+Use the KITTI Odometry grayscale images, calibration, and ground-truth poses.
+Pass the directory containing `sequences/06/image_0/`, `sequences/06/calib.txt`,
+and `poses/06.txt`. The evaluator uses CUDA for LightSEAD Full in PyTorch FP32
+and eight OpenCV threads for forward–backward KLT and visual pose estimation.
+Verified with PyTorch 2.8, torchvision 0.23, and OpenCV 4.10.
+
+```bash
+python -m pip install opencv-python torchvision
+python evaluate_kitti06.py /path/to/KITTI/dataset --output kitti06_pairs.csv
+```
+
+The evaluation covers 1,100 consecutive pairs with a 500-point spatial budget.
+Pose AUC uses the maximum of the rotation error and the sign-folded
+translation-direction error. The reference AUC at 5°, 10°, and 20° is
+65.74%, 81.45%, and 90.43%, respectively.
+
+## Export the detector
+
+Use PyTorch 2.6 or newer for export. The ONNX model takes a fixed-size
+`1 × 3 × H × W` RGB float32 tensor in [0, 1] and returns detector logits
+at that resolution. Choose the input dimensions after resizing for Full
+or Coarse. Preprocessing and keypoint selection are handled by the caller.
+
+```bash
+python -m pip install onnx onnxruntime
+python export_onnx.py lightsead.onnx --height 480 --width 640
+python export_onnx.py lightsead_fp16.onnx --height 480 --width 640 --fp16
+python build_tensorrt.py lightsead_fp16.onnx lightsead_fp16.plan
+```
+
+The FP16 graph keeps normalization and I/O in FP32. The engine builder
+was verified with NVIDIA TensorRT 11. Build the engine on the target
+system.
+
 ## SKD research background
 
 ## Motivation and Research Gap
