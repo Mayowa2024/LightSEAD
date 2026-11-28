@@ -10,8 +10,8 @@ half resolution and maps detections back to the original image coordinates.
 
 Each row shows the same consecutive frames with forward–backward KLT
 correspondences and retained tracks out of 500 SB-NMS source points.
-The FPS overlay measures source decoding, preprocessing, detection, spatial
-selection, and KLT on an RTX 4070 Laptop GPU.
+The FPS overlay is calculated from the median KITTI 06 frontend latency
+over all 1,100 pairs on an RTX 4070 Laptop GPU.
 
 ## Run inference
 
