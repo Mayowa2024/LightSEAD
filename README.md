@@ -4,14 +4,16 @@ LightSEAD is a single-image keypoint detector with 84,289 learned parameters.
 Full and Coarse share the same weights. Coarse reduces the network input to
 half resolution and maps detections back to the original image coordinates.
 
-## KITTI 06 tracking example
+## KITTI 06 tracking demo
 
-![LightSEAD Full and Coarse SB-NMS tracks between KITTI 06 frames 000203 and 000204](assets/lightsead_kitti06_readme_matches.png)
+[![Watch the LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_demo_preview.jpg)](https://github.com/Mayowa2024/LightSEAD/raw/refs/heads/main/assets/lightsead_kitti06_demo.mp4)
 
-Both modes select 500 source keypoints with spatially balanced NMS.
-Forward–backward KLT retains 368 tracks for Full and 372 for Coarse.
-Dots mark all retained endpoints, with one connecting line per occupied
-display cell to keep the matches readable.
+[Download the MP4](https://github.com/Mayowa2024/LightSEAD/raw/refs/heads/main/assets/lightsead_kitti06_demo.mp4)
+
+Each row shows the same consecutive frames with forward–backward KLT
+correspondences and retained tracks out of 500 SB-NMS source points.
+The FPS overlay measures source decoding, preprocessing, detection, spatial
+selection, and KLT on an RTX 4070 Laptop GPU.
 
 ## Run inference
 
