@@ -164,6 +164,20 @@ to the actual network input size after resizing. A Coarse model uses a
 smaller input size, with preprocessing and selection handled outside the
 exported network.
 
+### Run a TensorRT engine
+
+```python
+model = LightSEAD.from_engine("lightsead_fp16.plan", spatial_balanced=True)
+keypoints, scores = model.detect("image.jpg", verbose=True)
+```
+
+Use an engine built for your GPU and TensorRT version. The loader accepts
+both `.engine` and `.plan` files. Detection resizes each image to the
+engine's fixed input dimensions and maps points back to the original image.
+For Coarse, export at the desired smaller input size and pass
+`mode="coarse"` when loading to label the run. The engine's input shape
+determines the resolution in either mode.
+
 ### Export from a clone
 
 Use PyTorch 2.6 or newer for export. The ONNX model takes a fixed-size
