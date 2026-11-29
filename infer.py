@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--nms-radius", type=int, default=0, help="NMS radius in response-map pixels")
     parser.add_argument("--spatial-balanced", action="store_true",
                         help="Use grid-balanced selection with a default budget of 500")
+    parser.add_argument("--verbose", action="store_true", help="Print keypoint count and stage timings")
     args = parser.parse_args()
     if args.threshold is not None and not 0 <= args.threshold <= 1:
         parser.error("--threshold must be between 0 and 1")
@@ -40,7 +41,7 @@ def main():
         xy, scores = detect(
             model, image, mode=args.mode, threshold=args.threshold,
             max_points=args.max_points, nms_radius=args.nms_radius,
-            spatial_balanced=args.spatial_balanced,
+            spatial_balanced=args.spatial_balanced, verbose=args.verbose,
         )
     with args.output.open("wb") as output:
         np.savez_compressed(output, xy=xy, scores=scores)

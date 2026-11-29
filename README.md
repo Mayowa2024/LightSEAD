@@ -50,6 +50,13 @@ to `detect` to override them for an individual image.
 Save compatible weights with `torch.save(model.state_dict(), "my_lightsead.pt")`.
 The inference CLI accepts the same path via `--weights my_lightsead.pt`.
 
+Use `model.detect(image, verbose=True)` to print the input size, keypoint count,
+and preprocessing, forward, and selection times. The CLI accepts `--verbose`.
+Preprocessing includes converting the PIL image, resizing, and device upload.
+Selection includes converting logits to scores and returning the keypoint arrays.
+When PIL decodes lazily, that decode is included in preprocessing. The timings
+are for a single detection call.
+
 ### Command line from a clone
 
 ```bash

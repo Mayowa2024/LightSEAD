@@ -2,6 +2,7 @@
 
 from importlib.resources import files
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -46,7 +47,10 @@ class LightSEAD(nn.Module):
         return export_model(self, format=format, imgsz=imgsz, half=half, output=output)
 
     @torch.inference_mode()
-    def detect(self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0, spatial_balanced=None):
+    def detect(
+        self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0,
+        spatial_balanced=None, verbose=False,
+    ):
         """Return (x, y) coordinates in input-image pixels and their scores."""
         mode = self.mode if mode is None else mode
         spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
@@ -63,6 +67,24 @@ class LightSEAD(nn.Module):
         if spatial_balanced and (threshold is not None or nms_radius):
             raise ValueError("spatial balancing uses its own suppression and no score threshold")
 
+        device = next(self.parameters()).device
+        if verbose:
+            def timestamp():
+                if device.type == "cuda":
+                    torch.cuda.synchronize(device)
+                return perf_counter()
+
+            def report(count):
+                end = timestamp()
+                print(
+                    f"LightSEAD {mode.title()} ({device}, {tensor.shape[-2]}×{tensor.shape[-1]})"
+                    f" | {count} keypoints | {(end - start) * 1000:.2f} ms total"
+                    f" ({(preprocessed - start) * 1000:.2f} ms preprocess,"
+                    f" {(forwarded - preprocessed) * 1000:.2f} ms forward,"
+                    f" {(end - forwarded) * 1000:.2f} ms selection)"
+                )
+
+            start = timestamp()
         rgb = np.array(image.convert("RGB"), copy=True)
         height, width = rgb.shape[:2]
         scale = min(1.0, 960 / max(height, width))
@@ -70,10 +92,15 @@ class LightSEAD(nn.Module):
         tensor = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()[None].float().div_(255)
         if (h, w) != (height, width):
             tensor = resize(tensor, (h, w))
-        tensor = tensor.to(next(self.parameters()).device)
+        tensor = tensor.to(device)
         if mode == "coarse":
             tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
-        probabilities = self(tensor).float().sigmoid()[0, 0]
+        if verbose:
+            preprocessed = timestamp()
+        logits = self(tensor)
+        if verbose:
+            forwarded = timestamp()
+        probabilities = logits.float().sigmoid()[0, 0]
         if spatial_balanced:
             sh, sw = probabilities.shape
             scale = np.array([w / width, h / height])
@@ -83,7 +110,10 @@ class LightSEAD(nn.Module):
             indices = select_balanced(probabilities, scale, offset, (height, width), max_points or 500)
             flat_ids = indices.cpu().numpy()
             xy = np.column_stack((flat_ids % sw, flat_ids // sw)) / scale + offset
-            return xy, probabilities.flatten()[indices].cpu().numpy()
+            scores = probabilities.flatten()[indices].cpu().numpy()
+            if verbose:
+                report(len(xy))
+            return xy, scores
 
         keep = probabilities >= (0.5 if threshold is None else threshold)
         if nms_radius:
@@ -99,4 +129,7 @@ class LightSEAD(nn.Module):
             xy = (xy + 0.5) * (w / sw, h / sh) - 0.5
         xy /= (w / width, h / height)
         order = np.lexsort((xy[:, 0], xy[:, 1], -scores))[:max_points]
-        return xy[order], scores[order]
+        xy, scores = xy[order], scores[order]
+        if verbose:
+            report(len(xy))
+        return xy, scores
