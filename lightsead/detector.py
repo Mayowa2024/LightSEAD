@@ -5,6 +5,7 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
+from PIL import ImageDraw
 import torch
 from torch import nn
 from torch.nn.functional import interpolate, max_pool2d
@@ -142,3 +143,17 @@ class LightSEAD(nn.Module):
         if verbose:
             report(len(xy))
         return xy, scores
+
+
+    def visualize(self, image, keypoints=None, **detect_options):
+        """Return an RGB PIL image with keypoints drawn in original-image pixels."""
+        if keypoints is None:
+            keypoints, _ = self.detect(image, **detect_options)
+        elif detect_options:
+            raise ValueError("Detection options require keypoints to be omitted")
+
+        annotated = image.convert("RGB")
+        draw = ImageDraw.Draw(annotated)
+        for x, y in keypoints:
+            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(80, 255, 130), outline=(20, 35, 25))
+        return annotated

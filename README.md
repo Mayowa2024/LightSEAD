@@ -94,6 +94,24 @@ Cells with insufficient candidates return fewer points. Results are ordered
 by cell, then by selection order within that cell. This mode uses the dense
 response map without a score threshold.
 
+### Visualize keypoints
+
+```python
+annotated = model.visualize(image, spatial_balanced=True)
+annotated.save("lightsead_overlay.png")
+```
+
+Pass previously computed coordinates as `model.visualize(image, keypoints)`
+to reuse detections. The method returns a PIL image in the original dimensions.
+
+```bash
+python infer.py image.jpg --spatial-balanced --save-image lightsead_overlay.png
+python infer.py image.jpg --spatial-balanced --show
+```
+
+`--show` opens the system image viewer. Both commands also save the keypoint
+arrays to the usual NPZ output.
+
 ## Reproduce KITTI 06 pose evaluation
 
 Use the KITTI Odometry grayscale images, calibration, and ground-truth poses.

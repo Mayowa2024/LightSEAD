@@ -27,6 +27,8 @@ def main():
     parser.add_argument("--spatial-balanced", action="store_true",
                         help="Use grid-balanced selection with a default budget of 500")
     parser.add_argument("--verbose", action="store_true", help="Print keypoint count and stage timings")
+    parser.add_argument("--save-image", type=Path, help="Save an image with keypoint overlays")
+    parser.add_argument("--show", action="store_true", help="Open the annotated image in the system viewer")
     args = parser.parse_args()
     if args.threshold is not None and not 0 <= args.threshold <= 1:
         parser.error("--threshold must be between 0 and 1")
@@ -43,6 +45,12 @@ def main():
             max_points=args.max_points, nms_radius=args.nms_radius,
             spatial_balanced=args.spatial_balanced, verbose=args.verbose,
         )
+        if args.save_image is not None or args.show:
+            annotated = model.visualize(image, xy)
+            if args.save_image is not None:
+                annotated.save(args.save_image)
+            if args.show:
+                annotated.show()
     with args.output.open("wb") as output:
         np.savez_compressed(output, xy=xy, scores=scores)
 
