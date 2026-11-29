@@ -15,7 +15,27 @@ for each displayed pair on an RTX 4070 Laptop GPU.
 
 ## Run inference
 
-Use Python 3.10 or newer.
+Use Python 3.10 or newer. Install the package directly from GitHub.
+
+```bash
+python -m pip install git+https://github.com/Mayowa2024/LightSEAD.git
+```
+
+```python
+from PIL import Image
+from lightsead import LightSEAD
+
+model = LightSEAD.from_pretrained()
+with Image.open("image.jpg") as image:
+    keypoints, scores = model.detect(image)
+```
+
+The weights are bundled. Pass `device="cuda"` to `from_pretrained` to use
+a CUDA-enabled PyTorch installation. Pass `mode="coarse"` to `detect` for
+half-resolution inference or `spatial_balanced=True` for the 500-point
+spatial selector.
+
+### Command line from a clone
 
 ```bash
 python -m pip install -r requirements.txt

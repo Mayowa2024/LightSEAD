@@ -13,7 +13,7 @@ import torch
 from torchvision.transforms.functional import resize
 
 from infer import load_model, resize as resize_tensor
-from lightsead_selection import select_balanced
+from lightsead.selection import select_balanced
 
 
 def track(source, target, points):
