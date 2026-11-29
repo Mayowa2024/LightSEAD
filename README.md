@@ -115,6 +115,30 @@ The evaluation commands above run PyTorch FP32.
 
 ## Export the detector
 
+From the installed package, use `model.export()` to export the loaded weights.
+Install the optional export dependencies first.
+
+```bash
+python -m pip install 'lightsead[export] @ git+https://github.com/Mayowa2024/LightSEAD.git'
+```
+
+```python
+from lightsead import LightSEAD
+
+model = LightSEAD.from_pretrained()
+onnx_path = model.export(format="onnx", imgsz=(480, 640))
+engine_path = model.export(
+    format="engine", imgsz=(480, 640), half=True, output="lightsead_fp16.plan",
+)
+```
+
+Building an engine requires TensorRT on the target machine. Set `imgsz`
+to the actual network input size after resizing. A Coarse model uses a
+smaller input size, with preprocessing and selection handled outside the
+exported network.
+
+### Export from a clone
+
 Use PyTorch 2.6 or newer for export. The ONNX model takes a fixed-size
 `1 × 3 × H × W` RGB float32 tensor in [0, 1] and returns detector logits
 at that resolution. Choose the input dimensions after resizing for Full

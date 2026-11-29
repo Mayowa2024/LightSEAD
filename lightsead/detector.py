@@ -39,6 +39,12 @@ class LightSEAD(nn.Module):
             model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
         return model.to(device).eval()
 
+    def export(self, *, format="onnx", imgsz=640, half=False, output=None):
+        """Export loaded weights for a fixed input size and return the file path."""
+        from .export import export_model
+
+        return export_model(self, format=format, imgsz=imgsz, half=half, output=output)
+
     @torch.inference_mode()
     def detect(self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0, spatial_balanced=None):
         """Return (x, y) coordinates in input-image pixels and their scores."""
