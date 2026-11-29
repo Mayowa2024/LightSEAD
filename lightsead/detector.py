@@ -18,8 +18,12 @@ def resize(image, shape):
 
 
 class LightSEAD(nn.Module):
-    def __init__(self):
+    def __init__(self, *, mode="full", spatial_balanced=False):
         super().__init__()
+        if mode not in ("full", "coarse"):
+            raise ValueError("mode must be full or coarse")
+        self.mode = mode
+        self.spatial_balanced = spatial_balanced
         self.encoder = LightSEADEncoder()
         self.k_head = KHead()
 
@@ -27,17 +31,19 @@ class LightSEAD(nn.Module):
         return self.k_head(self.encoder(image))
 
     @classmethod
-    def from_pretrained(cls, device="cpu", *, weights=None):
+    def from_pretrained(cls, device="cpu", *, weights=None, mode="full", spatial_balanced=False):
         """Load a LightSEAD state dictionary from a local path or the package."""
-        model = cls()
+        model = cls(mode=mode, spatial_balanced=spatial_balanced)
         path = files("lightsead").joinpath("lightsead.pt") if weights is None else Path(weights)
         with path.open("rb") as stream:
             model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
         return model.to(device).eval()
 
     @torch.inference_mode()
-    def detect(self, image, *, mode="full", threshold=None, max_points=None, nms_radius=0, spatial_balanced=False):
+    def detect(self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0, spatial_balanced=None):
         """Return (x, y) coordinates in input-image pixels and their scores."""
+        mode = self.mode if mode is None else mode
+        spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
         if threshold is not None and not 0 <= threshold <= 1:

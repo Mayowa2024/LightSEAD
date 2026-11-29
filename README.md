@@ -38,8 +38,14 @@ spatial selector.
 To load a different LightSEAD state dictionary, pass a local path.
 
 ```python
-model = LightSEAD.from_pretrained(device="cuda", weights="my_lightsead.pt")
+model = LightSEAD.from_pretrained(
+    device="cuda", weights="my_lightsead.pt", mode="coarse", spatial_balanced=True,
+)
+keypoints, scores = model.detect(image)
 ```
+
+Detection calls inherit the model settings. Pass `mode` or `spatial_balanced`
+to `detect` to override them for an individual image.
 
 Save compatible weights with `torch.save(model.state_dict(), "my_lightsead.pt")`.
 The inference CLI accepts the same path via `--weights my_lightsead.pt`.
