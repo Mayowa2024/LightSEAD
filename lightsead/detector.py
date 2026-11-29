@@ -19,10 +19,13 @@ def resize(image, shape):
 
 
 class LightSEAD(nn.Module):
-    def __init__(self, *, mode="full", spatial_balanced=False):
+    def __init__(self, *, mode="full", spatial_balanced=False, max_points=None):
         super().__init__()
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
+        if max_points is not None and max_points < 1:
+            raise ValueError("max_points must be positive")
+        self.max_points = max_points
         self.mode = mode
         self.spatial_balanced = spatial_balanced
         self.encoder = LightSEADEncoder()
@@ -32,9 +35,11 @@ class LightSEAD(nn.Module):
         return self.k_head(self.encoder(image))
 
     @classmethod
-    def from_pretrained(cls, device="cpu", *, weights=None, mode="full", spatial_balanced=False):
+    def from_pretrained(
+        cls, device="cpu", *, weights=None, mode="full", spatial_balanced=False, max_points=None,
+    ):
         """Load a LightSEAD state dictionary from a local path or the package."""
-        model = cls(mode=mode, spatial_balanced=spatial_balanced)
+        model = cls(mode=mode, spatial_balanced=spatial_balanced, max_points=max_points)
         path = files("lightsead").joinpath("lightsead.pt") if weights is None else Path(weights)
         with path.open("rb") as stream:
             model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
@@ -66,6 +71,10 @@ class LightSEAD(nn.Module):
 
         if spatial_balanced and (threshold is not None or nms_radius):
             raise ValueError("spatial balancing uses its own suppression and no score threshold")
+
+        max_points = self.max_points if max_points is None else max_points
+        if max_points is None and (spatial_balanced or nms_radius):
+            max_points = 500
 
         device = next(self.parameters()).device
         if verbose:
@@ -107,7 +116,7 @@ class LightSEAD(nn.Module):
             ratio = np.array([sw / w, sh / h])
             offset = (0.5 / ratio - 0.5) / scale
             scale *= ratio
-            indices = select_balanced(probabilities, scale, offset, (height, width), max_points or 500)
+            indices = select_balanced(probabilities, scale, offset, (height, width), max_points)
             flat_ids = indices.cpu().numpy()
             xy = np.column_stack((flat_ids % sw, flat_ids // sw)) / scale + offset
             scores = probabilities.flatten()[indices].cpu().numpy()

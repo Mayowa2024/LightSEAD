@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--weights", type=Path, help="Path to a LightSEAD state dictionary")
     parser.add_argument("--threshold", type=float)
-    parser.add_argument("--max-points", type=int)
+    parser.add_argument("--max-points", type=int, help="Keypoint ceiling (default: 500 with NMS, uncapped otherwise)")
     parser.add_argument("--nms-radius", type=int, default=0, help="NMS radius in response-map pixels")
     parser.add_argument("--spatial-balanced", action="store_true",
                         help="Use grid-balanced selection with a default budget of 500")

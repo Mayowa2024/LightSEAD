@@ -44,8 +44,9 @@ model = LightSEAD.from_pretrained(
 keypoints, scores = model.detect(image)
 ```
 
-Detection calls inherit the model settings. Pass `mode` or `spatial_balanced`
-to `detect` to override them for an individual image.
+Detection calls inherit the model settings. Set `max_points` when loading
+the model or pass it to `detect` to set a different keypoint budget for one
+image. You can also override `mode` and `spatial_balanced` per image.
 
 Save compatible weights with `torch.save(model.state_dict(), "my_lightsead.pt")`.
 The inference CLI accepts the same path via `--weights my_lightsead.pt`.
@@ -67,8 +68,10 @@ python infer.py image.jpg --nms-radius 1 --output peaks.npz
 ```
 
 The CLI uses CUDA when available. Pass `--device cpu` to run on the CPU.
-The default score threshold is 0.5 with no NMS or point cap. When a cap is
-specified, the detector keeps up to that many points in descending score order.
+The default score threshold is 0.5. With NMS disabled, all points above
+the threshold are returned unless a cap is specified. Local NMS and
+spatially balanced NMS default to a 500-point ceiling. Local NMS and
+uncapped detection return points in descending score order.
 Use `--nms-radius 1` for a 3 × 3 local-maximum filter before the point cap.
 The radius is measured on the response map, which has half the network input
 resolution in Coarse mode. Equal-scoring local maxima are retained.
