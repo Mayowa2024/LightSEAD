@@ -22,14 +22,13 @@ python -m pip install git+https://github.com/Mayowa2024/LightSEAD.git
 ```
 
 ```python
-from PIL import Image
 from lightsead import LightSEAD
 
 model = LightSEAD.from_pretrained()
-with Image.open("image.jpg") as image:
-    keypoints, scores = model.detect(image)
+keypoints, scores = model.detect("image.jpg")
 ```
 
+Detection and visualization accept a local image path or a PIL image.
 The weights are bundled. Pass `device="cuda"` to `from_pretrained` to use
 a CUDA-enabled PyTorch installation. Pass `mode="coarse"` to `detect` for
 half-resolution inference or `spatial_balanced=True` for the 500-point

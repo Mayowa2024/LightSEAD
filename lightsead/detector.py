@@ -1,11 +1,12 @@
 """LightSEAD detector and keypoint extraction."""
 
 from importlib.resources import files
+from os import PathLike
 from pathlib import Path
 from time import perf_counter
 
 import numpy as np
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 import torch
 from torch import nn
 from torch.nn.functional import interpolate, max_pool2d
@@ -13,6 +14,13 @@ from torch.nn.functional import interpolate, max_pool2d
 from .models.encoder import LightSEADEncoder
 from .models.heads import KHead
 from .selection import select_balanced
+
+
+def _rgb_image(image):
+    if isinstance(image, (str, PathLike)):
+        with Image.open(image) as source:
+            return source.convert("RGB")
+    return image.convert("RGB")
 
 
 def resize(image, shape):
@@ -57,7 +65,7 @@ class LightSEAD(nn.Module):
         self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0,
         spatial_balanced=None, verbose=False,
     ):
-        """Return (x, y) coordinates in input-image pixels and their scores."""
+        """Return keypoints and scores for a PIL image or local image path."""
         mode = self.mode if mode is None else mode
         spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
         if mode not in ("full", "coarse"):
@@ -95,7 +103,7 @@ class LightSEAD(nn.Module):
                 )
 
             start = timestamp()
-        rgb = np.array(image.convert("RGB"), copy=True)
+        rgb = np.array(_rgb_image(image), copy=True)
         height, width = rgb.shape[:2]
         scale = min(1.0, 960 / max(height, width))
         h, w = max(1, round(height * scale)), max(1, round(width * scale))
@@ -147,12 +155,12 @@ class LightSEAD(nn.Module):
 
     def visualize(self, image, keypoints=None, **detect_options):
         """Return an RGB PIL image with keypoints drawn in original-image pixels."""
+        annotated = _rgb_image(image)
         if keypoints is None:
-            keypoints, _ = self.detect(image, **detect_options)
+            keypoints, _ = self.detect(annotated, **detect_options)
         elif detect_options:
             raise ValueError("Detection options require keypoints to be omitted")
 
-        annotated = image.convert("RGB")
         draw = ImageDraw.Draw(annotated)
         for x, y in keypoints:
             draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(80, 255, 130), outline=(20, 35, 25))
