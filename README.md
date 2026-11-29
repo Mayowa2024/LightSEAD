@@ -35,6 +35,15 @@ a CUDA-enabled PyTorch installation. Pass `mode="coarse"` to `detect` for
 half-resolution inference or `spatial_balanced=True` for the 500-point
 spatial selector.
 
+To load a different LightSEAD state dictionary, pass a local path.
+
+```python
+model = LightSEAD.from_pretrained(device="cuda", weights="my_lightsead.pt")
+```
+
+Save compatible weights with `torch.save(model.state_dict(), "my_lightsead.pt")`.
+The inference CLI accepts the same path via `--weights my_lightsead.pt`.
+
 ### Command line from a clone
 
 ```bash

@@ -20,6 +20,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("keypoints.npz"))
     parser.add_argument("--mode", choices=("full", "coarse"), default="full")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--weights", type=Path, help="Path to a LightSEAD state dictionary")
     parser.add_argument("--threshold", type=float)
     parser.add_argument("--max-points", type=int)
     parser.add_argument("--nms-radius", type=int, default=0, help="NMS radius in response-map pixels")
@@ -34,7 +35,7 @@ def main():
         parser.error("--nms-radius must be nonnegative")
     if args.spatial_balanced and (args.threshold is not None or args.nms_radius):
         parser.error("--spatial-balanced uses its own suppression and no score threshold")
-    model = load_model(args.device)
+    model = load_model(args.device, weights=args.weights)
     with Image.open(args.image) as image:
         xy, scores = detect(
             model, image, mode=args.mode, threshold=args.threshold,

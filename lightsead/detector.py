@@ -1,6 +1,7 @@
 """LightSEAD detector and keypoint extraction."""
 
 from importlib.resources import files
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -26,11 +27,12 @@ class LightSEAD(nn.Module):
         return self.k_head(self.encoder(image))
 
     @classmethod
-    def from_pretrained(cls, device="cpu"):
-        """Load the bundled detector weights and switch to evaluation mode."""
+    def from_pretrained(cls, device="cpu", *, weights=None):
+        """Load a LightSEAD state dictionary from a local path or the package."""
         model = cls()
-        with files("lightsead").joinpath("lightsead.pt").open("rb") as weights:
-            model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+        path = files("lightsead").joinpath("lightsead.pt") if weights is None else Path(weights)
+        with path.open("rb") as stream:
+            model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
         return model.to(device).eval()
 
     @torch.inference_mode()
