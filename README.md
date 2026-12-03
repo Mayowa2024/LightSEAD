@@ -195,3 +195,23 @@ python build_tensorrt.py lightsead_fp16.onnx lightsead_fp16.plan
 The FP16 graph keeps normalization and I/O in FP32. The engine builder
 was verified with NVIDIA TensorRT 11. Build the engine on the target
 system.
+
+### Preprocessed tensor input
+
+For a pipeline that already has a normalized RGB tensor on the model device,
+pass a float32 tensor of shape `(1, 3, H, W)` at the network input size. Set
+`image_shape` to the original frame's `(height, width)` so keypoints remain
+in original image coordinates. For PyTorch, match the image path's 960-pixel
+long-side limit and optional Coarse half-resolution resize. For TensorRT,
+match the exported engine dimensions.
+
+```python
+keypoints, scores = model.detect(
+    frame_tensor, image_shape=(original_height, original_width), return_tensors=True
+)
+```
+
+Omit `return_tensors=True` for NumPy output. Spatially balanced selection
+reuses a bounded cache of grid geometry for repeated shapes and budgets.
+For end-to-end GPU timing, leave `verbose` off and synchronize CUDA before
+and after the timed call.

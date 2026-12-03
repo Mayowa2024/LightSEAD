@@ -1,12 +1,13 @@
 """Spatially balanced selection from a LightSEAD response map."""
 
+from functools import lru_cache
+
 import numpy as np
 import torch
 
 
-def select_balanced(response, scale, offset, image_shape, budget):
-    """Return response-map indices in cell order, with a 4-pixel suppression radius."""
-    height, width = response.shape
+@lru_cache(maxsize=8)
+def _grid(height, width, scale, offset, image_shape, budget, device):
     image_height, image_width = image_shape
     x = np.arange(width) / scale[0] + offset[0]
     y = np.arange(height) / scale[1] + offset[1]
@@ -21,10 +22,8 @@ def select_balanced(response, scale, offset, image_shape, budget):
     valid = slots < counts[:, None]
     ids = ordered[np.where(valid, starts[:, None] + slots, 0)]
 
-    device = response.device
     ids = torch.as_tensor(ids, device=device)
     valid = torch.as_tensor(valid, device=device)
-    values = response.flatten()[ids].masked_fill(~valid, -torch.inf)
     grid_x = (ids % width).double()
     grid_y = (ids // width).double()
     row_ids = torch.arange(128, device=device)
@@ -36,8 +35,17 @@ def select_balanced(response, scale, offset, image_shape, budget):
     quotas[low_cells] = low
     quotas = torch.as_tensor(quotas, device=device)
 
+    return ids, valid, grid_x, grid_y, row_ids, low, extra, quotas, int(counts.max())
+
+
+def select_balanced(response, scale, offset, image_shape, budget):
+    """Return peaks in cell order using a four-pixel suppression radius."""
+    ids, valid, grid_x, grid_y, row_ids, low, extra, quotas, max_count = _grid(
+        *response.shape, tuple(scale), tuple(offset), tuple(image_shape), budget, response.device,
+    )
+    values = response.flatten()[ids].masked_fill(~valid, -torch.inf)
     peaks, available = [], []
-    for rank in range(min(low + bool(extra), int(counts.max()))):
+    for rank in range(min(low + bool(extra), max_count)):
         position = values.argmax(dim=1)
         peaks.append(ids[row_ids, position])
         available.append(torch.isfinite(values[row_ids, position]) & (rank < quotas))

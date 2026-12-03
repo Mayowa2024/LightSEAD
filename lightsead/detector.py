@@ -77,9 +77,14 @@ class LightSEAD(nn.Module):
     @torch.inference_mode()
     def detect(
         self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0,
-        spatial_balanced=None, verbose=False,
+        spatial_balanced=None, verbose=False, image_shape=None, return_tensors=False,
     ):
-        """Return keypoints and scores for a PIL image or local image path."""
+        """Detect from an image or a preprocessed network-input tensor.
+
+        Tensors use float32 RGB NCHW at batch size one, normalized to [0, 1].
+        Pass image_shape=(height, width) to map back to the original frame.
+        Set return_tensors=True to keep outputs on the model device.
+        """
         mode = self.mode if mode is None else mode
         spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
         if mode not in ("full", "coarse"):
@@ -119,19 +124,41 @@ class LightSEAD(nn.Module):
                 )
 
             start = timestamp()
-        rgb = np.array(_rgb_image(image), copy=True)
-        height, width = rgb.shape[:2]
-        if engine_size is None:
-            scale = min(1.0, 960 / max(height, width))
-            h, w = max(1, round(height * scale)), max(1, round(width * scale))
+        if isinstance(image, torch.Tensor):
+            if (image.ndim != 4 or image.shape[:2] != (1, 3)
+                    or min(image.shape[2:]) < 1 or image.dtype != torch.float32):
+                raise ValueError("Expected a float32 tensor shaped (1, 3, H, W)")
+            if (not isinstance(image_shape, (tuple, list)) or len(image_shape) != 2
+                    or any(type(size) is not int or size < 1 for size in image_shape)):
+                raise ValueError("Tensor input requires original image_shape=(height, width)")
+            height, width = image_shape
+            sh, sw = image.shape[-2:]
+            if engine_size is not None:
+                h, w = engine_size
+                expected = engine_size
+            else:
+                scale = min(1.0, 960 / max(height, width))
+                h, w = max(1, round(height * scale)), max(1, round(width * scale))
+                expected = ((h + 1) // 2, (w + 1) // 2) if mode == "coarse" else (h, w)
+            if (sh, sw) != expected:
+                raise ValueError(f"Expected network input size {expected}, got {(sh, sw)}")
+            tensor = image.to(device)
         else:
-            h, w = engine_size
-        tensor = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()[None].float().div_(255)
-        if (h, w) != (height, width):
-            tensor = resize(tensor, (h, w))
-        tensor = tensor.to(device)
-        if mode == "coarse" and engine_size is None:
-            tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
+            if image_shape is not None:
+                raise ValueError("image_shape is only used for tensor input")
+            rgb = np.array(_rgb_image(image), copy=True)
+            height, width = rgb.shape[:2]
+            if engine_size is None:
+                scale = min(1.0, 960 / max(height, width))
+                h, w = max(1, round(height * scale)), max(1, round(width * scale))
+            else:
+                h, w = engine_size
+            tensor = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()[None].float().div_(255)
+            if (h, w) != (height, width):
+                tensor = resize(tensor, (h, w))
+            tensor = tensor.to(device)
+            if mode == "coarse" and engine_size is None:
+                tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
         if verbose:
             preprocessed = timestamp()
         logits = self(tensor)
@@ -145,28 +172,33 @@ class LightSEAD(nn.Module):
             offset = (0.5 / ratio - 0.5) / scale
             scale *= ratio
             indices = select_balanced(probabilities, scale, offset, (height, width), max_points)
-            flat_ids = indices.cpu().numpy()
-            xy = np.column_stack((flat_ids % sw, flat_ids // sw)) / scale + offset
-            scores = probabilities.flatten()[indices].cpu().numpy()
-            if verbose:
-                report(len(xy))
-            return xy, scores
+            xy = torch.stack((indices % sw, indices // sw), dim=1).double()
+            xy[:, 0].div_(scale[0]).add_(offset[0])
+            xy[:, 1].div_(scale[1]).add_(offset[1])
+            scores = probabilities.flatten()[indices]
+        else:
+            keep = probabilities >= (0.5 if threshold is None else threshold)
+            if nms_radius:
+                local_maxima = max_pool2d(
+                    probabilities[None], 2 * nms_radius + 1, stride=1, padding=nms_radius
+                )[0]
+                keep &= probabilities == local_maxima
+            y, x = torch.where(keep)
+            scores = probabilities[y, x]
+            # torch.where orders ties by y and then x.
+            order = torch.argsort(scores, descending=True, stable=True)[:max_points]
+            xy = torch.stack((x[order], y[order]), dim=1).double()
+            if mode == "coarse" and engine_size is None:
+                sh, sw = probabilities.shape
+                xy[:, 0].add_(0.5).mul_(w / sw).sub_(0.5)
+                xy[:, 1].add_(0.5).mul_(h / sh).sub_(0.5)
+            xy[:, 0].div_(w / width)
+            xy[:, 1].div_(h / height)
+            scores = scores[order]
 
-        keep = probabilities >= (0.5 if threshold is None else threshold)
-        if nms_radius:
-            local_maxima = max_pool2d(
-                probabilities[None], 2 * nms_radius + 1, stride=1, padding=nms_radius
-            )[0]
-            keep &= probabilities == local_maxima
-        y, x = torch.where(keep)
-        scores = probabilities[y, x].cpu().numpy()
-        xy = torch.stack((x, y), dim=1).cpu().numpy().astype(np.float64)
-        if mode == "coarse" and engine_size is None:
-            sh, sw = probabilities.shape
-            xy = (xy + 0.5) * (w / sw, h / sh) - 0.5
-        xy /= (w / width, h / height)
-        order = np.lexsort((xy[:, 0], xy[:, 1], -scores))[:max_points]
-        xy, scores = xy[order], scores[order]
+        if not return_tensors:
+            packed = torch.cat((xy, scores[:, None]), dim=1).cpu().numpy()
+            xy, scores = packed[:, :2].copy(), packed[:, 2].astype(np.float32)
         if verbose:
             report(len(xy))
         return xy, scores
