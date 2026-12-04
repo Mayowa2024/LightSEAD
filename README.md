@@ -216,18 +216,20 @@ reuses a bounded cache of grid geometry for repeated shapes and budgets.
 For end-to-end GPU timing, leave `verbose` off and synchronize CUDA before
 and after the timed call.
 
-### FP32 inference on CUDA
+### CUDA detection
 
-Full and Coarse use fused GroupNorm and ReLU automatically on supported
-NVIDIA GPUs when Triton is available. The first call at a new shape may
-compile kernels. Decoded grayscale images are uploaded as one channel for
-GPU resizing before expansion to RGB. CPU inference, CUDA without Triton,
-and TensorRT continue to use their respective backends.
+`detect()` automatically uses channels-last FP16, fused GroupNorm and ReLU
+with FP32 reductions, and CUDA Graph replay on supported NVIDIA GPUs when
+Triton is available. Full and Coarse use the same trained weights. The first
+call at a new input shape warms and captures its forward pass. Decoded
+grayscale images are uploaded as one channel before GPU resizing.
 
 ```python
 model = LightSEAD.from_pretrained(device="cuda", mode="coarse")
 keypoints, scores = model.detect("frame.png", spatial_balanced=True)
 ```
 
-Use `mode="full"` to keep the full network input resolution. Floating-point
-differences can affect score ordering and spatial selection near ties.
+Use `mode="full"` to keep the full network resolution. Reduced precision can
+change scores and keypoints near selection ties. Direct model calls for
+training and export retain the model's parameter precision. CPU inference and
+the separate TensorRT API use their usual backends.

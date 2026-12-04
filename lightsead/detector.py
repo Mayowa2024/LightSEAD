@@ -12,6 +12,7 @@ import torch
 from torch import nn
 from torch.nn.functional import interpolate, max_pool2d
 
+from .cuda_graph import CudaDetector
 from .models.encoder import LightSEADEncoder
 from .models.heads import KHead
 from .selection import select_balanced
@@ -47,6 +48,7 @@ class LightSEAD(nn.Module):
         self._configure_detection(mode, spatial_balanced, max_points)
         self.encoder = LightSEADEncoder()
         self.k_head = KHead()
+        self._cuda_detector = CudaDetector()
 
     def _configure_detection(self, mode, spatial_balanced, max_points):
         if mode not in ("full", "coarse"):
@@ -73,6 +75,14 @@ class LightSEAD(nn.Module):
             image = groupnorm_relu(convolution(image), normalization)
         convolution, normalization, _, output = self.k_head.head
         return output(groupnorm_relu(convolution(image), normalization))
+
+    def _detection_forward(self, tensor):
+        if (not self.training and tensor.is_cuda and not torch.is_autocast_enabled()
+                and _cuda_groupnorm(tensor.device) is not None):
+            logits = self._cuda_detector(self, tensor)
+            if logits is not None:
+                return logits
+        return self(tensor)
 
     @classmethod
     def from_pretrained(
@@ -213,7 +223,7 @@ class LightSEAD(nn.Module):
                 tensor, (height, width), (h, w) = self._prepare_image(image, mode, device, engine_size)
         if verbose:
             preprocessed = timestamp()
-        logits = self(tensor)
+        logits = self._detection_forward(tensor)
         if verbose:
             forwarded = timestamp()
         probabilities = logits.float().sigmoid()[0, 0]
@@ -280,6 +290,9 @@ class _EngineDetector(LightSEAD):
 
     def forward(self, image):
         return self.engine(image)
+
+    def _detection_forward(self, tensor):
+        return self(tensor)
 
     def _detection_device(self):
         return self.engine.device
