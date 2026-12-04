@@ -1,5 +1,6 @@
 """LightSEAD detector and keypoint extraction."""
 
+from functools import lru_cache
 from importlib.resources import files
 from os import PathLike
 from pathlib import Path
@@ -27,11 +28,23 @@ def resize(image, shape):
     return interpolate(image, size=shape, mode="bilinear", align_corners=False, antialias=True)
 
 
+@lru_cache(maxsize=None)
+def _cuda_groupnorm(device):
+    if device.type != "cuda" or torch.cuda.get_device_capability(device)[0] < 8:
+        return None
+    try:
+        from .fused import groupnorm_relu
+    except ModuleNotFoundError as exc:
+        if exc.name != "triton":
+            raise
+        return None
+    return groupnorm_relu
+
+
 class LightSEAD(nn.Module):
     def __init__(self, *, mode="full", spatial_balanced=False, max_points=None):
         super().__init__()
         self._configure_detection(mode, spatial_balanced, max_points)
-        self.fast_coarse = False
         self.encoder = LightSEADEncoder()
         self.k_head = KHead()
 
@@ -45,13 +58,15 @@ class LightSEAD(nn.Module):
         self.spatial_balanced = spatial_balanced
 
     def forward(self, image):
-        if (not self.fast_coarse or self.training or torch.is_grad_enabled()
+        if (self.training or torch.is_grad_enabled()
                 or image.device.type != "cuda" or image.dtype != torch.float32 or image.shape[0] != 1
                 or self.encoder.layer1.block[0].weight.dtype != torch.float32
                 or torch.is_autocast_enabled()):
             return self.k_head(self.encoder(image))
 
-        from .fused import groupnorm_relu
+        groupnorm_relu = _cuda_groupnorm(image.device)
+        if groupnorm_relu is None:
+            return self.k_head(self.encoder(image))
 
         for block in self.encoder.children():
             convolution, normalization, _ = block.block
@@ -62,15 +77,9 @@ class LightSEAD(nn.Module):
     @classmethod
     def from_pretrained(
         cls, device="cpu", *, weights=None, mode="full", spatial_balanced=False, max_points=None,
-        fast_coarse=False,
     ):
         """Load a LightSEAD state dictionary from a local path or the package."""
         model = cls(mode=mode, spatial_balanced=spatial_balanced, max_points=max_points)
-        if fast_coarse:
-            if mode != "coarse" or torch.device(device).type != "cuda":
-                raise ValueError("fast_coarse requires mode='coarse' and a CUDA device")
-            from . import fused
-            model.fast_coarse = True
         path = files("lightsead").joinpath("lightsead.pt") if weights is None else Path(weights)
         with path.open("rb") as stream:
             model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
@@ -88,7 +97,7 @@ class LightSEAD(nn.Module):
         return None
 
     def _prepare_image(self, image, mode, device, engine_size):
-        use_grayscale = self.fast_coarse and mode == "coarse" and device.type == "cuda" and image.mode == "L"
+        use_grayscale = engine_size is None and device.type == "cuda" and image.mode == "L"
         pixels = np.array(image if use_grayscale else _rgb_image(image), copy=True)
         height, width = pixels.shape[:2]
         if engine_size is None:
@@ -195,10 +204,7 @@ class LightSEAD(nn.Module):
                 tensor, (height, width), (h, w) = self._prepare_image(image, mode, device, engine_size)
         if verbose:
             preprocessed = timestamp()
-        if self.fast_coarse and mode != "coarse":
-            logits = self.k_head(self.encoder(tensor))
-        else:
-            logits = self(tensor)
+        logits = self(tensor)
         if verbose:
             forwarded = timestamp()
         probabilities = logits.float().sigmoid()[0, 0]
@@ -261,7 +267,6 @@ class _EngineDetector(LightSEAD):
 
         nn.Module.__init__(self)
         self._configure_detection(mode, spatial_balanced, max_points)
-        self.fast_coarse = False
         self.engine = TensorRTEngine(path, device)
 
     def forward(self, image):

@@ -216,17 +216,18 @@ reuses a bounded cache of grid geometry for repeated shapes and budgets.
 For end-to-end GPU timing, leave `verbose` off and synchronize CUDA before
 and after the timed call.
 
-### Fast Coarse FP32 on CUDA
+### FP32 inference on CUDA
 
-Enable the fused FP32 GroupNorm and ReLU path with `fast_coarse=True`.
-This option requires CUDA and Triton. The first call at a new shape may
-compile kernels. A decoded grayscale PIL image or grayscale file path is
-uploaded as one channel, then resized on CUDA and expanded to RGB.
+Full and Coarse use fused GroupNorm and ReLU automatically on supported
+NVIDIA GPUs when Triton is available. The first call at a new shape may
+compile kernels. Decoded grayscale images are uploaded as one channel for
+GPU resizing before expansion to RGB. CPU inference, CUDA without Triton,
+and TensorRT continue to use their respective backends.
 
 ```python
-model = LightSEAD.from_pretrained(device="cuda", mode="coarse", fast_coarse=True)
-keypoints, scores = model.detect("frame.png", spatial_balanced=True, max_points=500)
+model = LightSEAD.from_pretrained(device="cuda", mode="coarse")
+keypoints, scores = model.detect("frame.png", spatial_balanced=True)
 ```
 
-The default PyTorch path and TensorRT exports remain available. Floating-point
+Use `mode="full"` to keep the full network input resolution. Floating-point
 differences can affect score ordering and spatial selection near ties.
