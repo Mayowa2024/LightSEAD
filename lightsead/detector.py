@@ -135,6 +135,7 @@ class LightSEAD(nn.Module):
         Tensors use float32 RGB NCHW at batch size one, normalized to [0, 1].
         Pass image_shape=(height, width) to map back to the original frame.
         Set return_tensors=True to keep outputs on the model device.
+        Verbose image timings start after loading and decoding.
         """
         mode = self.mode if mode is None else mode
         spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
@@ -157,7 +158,17 @@ class LightSEAD(nn.Module):
 
         device = self._detection_device()
         engine_size = self._engine_input_size()
+        if image_shape is not None and not isinstance(image, torch.Tensor):
+            raise ValueError("image_shape is only used for tensor input")
+
         if verbose:
+            if isinstance(image, (str, PathLike)):
+                with Image.open(image) as source:
+                    source.load()
+                    image = source
+            elif isinstance(image, Image.Image):
+                image.load()
+
             def timestamp():
                 if device.type == "cuda":
                     torch.cuda.synchronize(device)
@@ -195,8 +206,6 @@ class LightSEAD(nn.Module):
                 raise ValueError(f"Expected network input size {expected}, got {(sh, sw)}")
             tensor = image.to(device)
         else:
-            if image_shape is not None:
-                raise ValueError("image_shape is only used for tensor input")
             if isinstance(image, (str, PathLike)):
                 with Image.open(image) as source:
                     tensor, (height, width), (h, w) = self._prepare_image(source, mode, device, engine_size)
