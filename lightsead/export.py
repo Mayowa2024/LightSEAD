@@ -34,6 +34,7 @@ def export_onnx(model, output, shape, half):
     import onnx
 
     detector = deepcopy(model).cpu().float().eval()
+    detector.fast_coarse = False
     image = torch.zeros(1, 3, *shape, device="cpu", dtype=torch.float32)
     buffer = io.BytesIO()
     torch.onnx.export(

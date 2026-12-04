@@ -31,6 +31,7 @@ class LightSEAD(nn.Module):
     def __init__(self, *, mode="full", spatial_balanced=False, max_points=None):
         super().__init__()
         self._configure_detection(mode, spatial_balanced, max_points)
+        self.fast_coarse = False
         self.encoder = LightSEADEncoder()
         self.k_head = KHead()
 
@@ -44,14 +45,32 @@ class LightSEAD(nn.Module):
         self.spatial_balanced = spatial_balanced
 
     def forward(self, image):
-        return self.k_head(self.encoder(image))
+        if (not self.fast_coarse or self.training or torch.is_grad_enabled()
+                or image.device.type != "cuda" or image.dtype != torch.float32 or image.shape[0] != 1
+                or self.encoder.layer1.block[0].weight.dtype != torch.float32
+                or torch.is_autocast_enabled()):
+            return self.k_head(self.encoder(image))
+
+        from .fused import groupnorm_relu
+
+        for block in self.encoder.children():
+            convolution, normalization, _ = block.block
+            image = groupnorm_relu(convolution(image), normalization)
+        convolution, normalization, _, output = self.k_head.head
+        return output(groupnorm_relu(convolution(image), normalization))
 
     @classmethod
     def from_pretrained(
         cls, device="cpu", *, weights=None, mode="full", spatial_balanced=False, max_points=None,
+        fast_coarse=False,
     ):
         """Load a LightSEAD state dictionary from a local path or the package."""
         model = cls(mode=mode, spatial_balanced=spatial_balanced, max_points=max_points)
+        if fast_coarse:
+            if mode != "coarse" or torch.device(device).type != "cuda":
+                raise ValueError("fast_coarse requires mode='coarse' and a CUDA device")
+            from . import fused
+            model.fast_coarse = True
         path = files("lightsead").joinpath("lightsead.pt") if weights is None else Path(weights)
         with path.open("rb") as stream:
             model.load_state_dict(torch.load(stream, map_location="cpu", weights_only=True))
@@ -67,6 +86,29 @@ class LightSEAD(nn.Module):
 
     def _engine_input_size(self):
         return None
+
+    def _prepare_image(self, image, mode, device, engine_size):
+        use_grayscale = self.fast_coarse and mode == "coarse" and device.type == "cuda" and image.mode == "L"
+        pixels = np.array(image if use_grayscale else _rgb_image(image), copy=True)
+        height, width = pixels.shape[:2]
+        if engine_size is None:
+            scale = min(1.0, 960 / max(height, width))
+            h, w = max(1, round(height * scale)), max(1, round(width * scale))
+        else:
+            h, w = engine_size
+
+        if use_grayscale:
+            tensor = torch.from_numpy(pixels)[None, None].to(device).float().div_(255)
+        else:
+            tensor = torch.from_numpy(pixels).permute(2, 0, 1).contiguous()[None].float().div_(255)
+        if (h, w) != (height, width):
+            tensor = resize(tensor, (h, w))
+        tensor = tensor.to(device)
+        if mode == "coarse" and engine_size is None:
+            tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
+        if use_grayscale:
+            tensor = tensor.expand(-1, 3, -1, -1).contiguous()
+        return tensor, (height, width), (h, w)
 
     def export(self, *, format="onnx", imgsz=640, half=False, output=None):
         """Export loaded weights for a fixed input size and return the file path."""
@@ -146,22 +188,17 @@ class LightSEAD(nn.Module):
         else:
             if image_shape is not None:
                 raise ValueError("image_shape is only used for tensor input")
-            rgb = np.array(_rgb_image(image), copy=True)
-            height, width = rgb.shape[:2]
-            if engine_size is None:
-                scale = min(1.0, 960 / max(height, width))
-                h, w = max(1, round(height * scale)), max(1, round(width * scale))
+            if isinstance(image, (str, PathLike)):
+                with Image.open(image) as source:
+                    tensor, (height, width), (h, w) = self._prepare_image(source, mode, device, engine_size)
             else:
-                h, w = engine_size
-            tensor = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()[None].float().div_(255)
-            if (h, w) != (height, width):
-                tensor = resize(tensor, (h, w))
-            tensor = tensor.to(device)
-            if mode == "coarse" and engine_size is None:
-                tensor = resize(tensor, ((h + 1) // 2, (w + 1) // 2))
+                tensor, (height, width), (h, w) = self._prepare_image(image, mode, device, engine_size)
         if verbose:
             preprocessed = timestamp()
-        logits = self(tensor)
+        if self.fast_coarse and mode != "coarse":
+            logits = self.k_head(self.encoder(tensor))
+        else:
+            logits = self(tensor)
         if verbose:
             forwarded = timestamp()
         probabilities = logits.float().sigmoid()[0, 0]
@@ -224,6 +261,7 @@ class _EngineDetector(LightSEAD):
 
         nn.Module.__init__(self)
         self._configure_detection(mode, spatial_balanced, max_points)
+        self.fast_coarse = False
         self.engine = TensorRTEngine(path, device)
 
     def forward(self, image):

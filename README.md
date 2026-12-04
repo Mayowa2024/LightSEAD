@@ -215,3 +215,18 @@ Omit `return_tensors=True` for NumPy output. Spatially balanced selection
 reuses a bounded cache of grid geometry for repeated shapes and budgets.
 For end-to-end GPU timing, leave `verbose` off and synchronize CUDA before
 and after the timed call.
+
+### Fast Coarse FP32 on CUDA
+
+Enable the fused FP32 GroupNorm and ReLU path with `fast_coarse=True`.
+This option requires CUDA and Triton. The first call at a new shape may
+compile kernels. A decoded grayscale PIL image or grayscale file path is
+uploaded as one channel, then resized on CUDA and expanded to RGB.
+
+```python
+model = LightSEAD.from_pretrained(device="cuda", mode="coarse", fast_coarse=True)
+keypoints, scores = model.detect("frame.png", spatial_balanced=True, max_points=500)
+```
+
+The default PyTorch path and TensorRT exports remain available. Floating-point
+differences can affect score ordering and spatial selection near ties.
