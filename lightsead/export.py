@@ -30,7 +30,7 @@ def mixed_precision(graph):
     return graph
 
 
-def export_onnx(model, output, shape, half):
+def export_onnx(model, output, shape, half, dynamic=False):
     import onnx
 
     detector = deepcopy(model).cpu().float().eval()
@@ -39,6 +39,10 @@ def export_onnx(model, output, shape, half):
     torch.onnx.export(
         detector, (image,), buffer, input_names=["image"],
         output_names=["logits"], opset_version=18, dynamo=False,
+        dynamic_axes={
+            "image": {2: "height", 3: "width"},
+            "logits": {2: "height", 3: "width"},
+        } if dynamic else None,
     )
     graph = onnx.load_model_from_string(buffer.getvalue())
     if half:
@@ -47,7 +51,7 @@ def export_onnx(model, output, shape, half):
     onnx.save(graph, output)
 
 
-def build_engine(onnx_path, output):
+def build_engine(onnx_path, output, *, profile=None):
     import tensorrt as trt
 
     logger = trt.Logger(trt.Logger.WARNING)
@@ -57,6 +61,16 @@ def build_engine(onnx_path, output):
     if not onnx_parser.parse_from_file(str(onnx_path)):
         raise RuntimeError("\n".join(str(onnx_parser.get_error(i)) for i in range(onnx_parser.num_errors)))
     config = builder.create_builder_config()
+    if any(size < 0 for size in network.get_input(0).shape):
+        if profile is None:
+            raise ValueError("Dynamic ONNX requires minimum, optimum, and maximum input shapes")
+        minimum, optimum, maximum = validate_profile(*profile)
+        optimization = builder.create_optimization_profile()
+        optimization.set_shape("image", (1, 3, *minimum), (1, 3, *optimum), (1, 3, *maximum))
+        if config.add_optimization_profile(optimization) < 0:
+            raise ValueError("TensorRT rejected the optimization profile")
+    elif profile is not None:
+        raise ValueError("An optimization profile requires a dynamic ONNX graph")
     config.clear_flag(trt.BuilderFlag.TF32)
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 512 * 1024**2)
     engine = builder.build_serialized_network(network, config)
@@ -66,21 +80,41 @@ def build_engine(onnx_path, output):
 
 
 
-def export_model(model, *, format, imgsz, half, output):
-    if format not in ("onnx", "engine"):
-        raise ValueError("format must be onnx or engine")
-    shape = (imgsz, imgsz) if isinstance(imgsz, int) else imgsz
+def image_size(value, name="imgsz"):
+    shape = (value, value) if type(value) is int else value
     if (not isinstance(shape, (tuple, list)) or len(shape) != 2
             or any(type(size) is not int or size < 1 for size in shape)):
-        raise ValueError("imgsz must be a positive integer or (height, width)")
-    path = Path(output) if output is not None else Path(
-        f"lightsead{'_fp16' if half else ''}.{format}"
-    )
+        raise ValueError(f"{name} must be a positive integer or (height, width)")
+    return tuple(shape)
+
+
+def validate_profile(minimum, optimum, maximum):
+    sizes = tuple(image_size(value, name) for value, name in zip(
+        (minimum, optimum, maximum), ("min_shape", "opt_shape", "max_shape"),
+    ))
+    if any(not lo <= opt <= hi for lo, opt, hi in zip(*sizes)):
+        raise ValueError("Each dimension must satisfy min_shape <= opt_shape <= max_shape")
+    return sizes
+
+
+def export_model(model, *, format, imgsz, half, output, dynamic, min_shape, opt_shape, max_shape):
+    if format not in ("onnx", "engine"):
+        raise ValueError("format must be onnx or engine")
+    shape = image_size(imgsz)
+    profile = None
+    if dynamic:
+        shape = image_size(opt_shape, "opt_shape") if opt_shape is not None else shape
+        minimum = tuple(max(1, size // 2) for size in shape) if min_shape is None else min_shape
+        maximum = tuple(2 * size for size in shape) if max_shape is None else max_shape
+        profile = validate_profile(minimum, shape, maximum)
+    elif any(value is not None for value in (min_shape, opt_shape, max_shape)):
+        raise ValueError("Shape profiles require dynamic=True")
+    path = Path(output) if output is not None else Path(f"lightsead{'_fp16' if half else ''}.{format}")
     if format == "onnx":
-        export_onnx(model, path, shape, half)
+        export_onnx(model, path, shape, half, dynamic)
     else:
         with TemporaryDirectory() as directory:
             graph = Path(directory) / "lightsead.onnx"
-            export_onnx(model, graph, shape, half)
-            build_engine(graph, path)
+            export_onnx(model, graph, shape, half, dynamic)
+            build_engine(graph, path, profile=profile)
     return path

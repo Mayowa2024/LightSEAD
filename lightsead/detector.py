@@ -96,18 +96,21 @@ class LightSEAD(nn.Module):
         return model.to(device).eval()
 
     @classmethod
-    def from_engine(cls, path, *, device="cuda", mode="full", spatial_balanced=False, max_points=None):
-        """Load a fixed-shape TensorRT engine exported by LightSEAD."""
-        return _EngineDetector(path, device, mode, spatial_balanced, max_points).eval()
+    def from_engine(cls, path, *, device="cuda", mode="full", spatial_balanced=False,
+                    max_points=None, imgsz=None):
+        """Load an engine, optionally selecting a default input (height, width)."""
+        return _EngineDetector(path, device, mode, spatial_balanced, max_points, imgsz).eval()
 
     def _detection_device(self):
         return next(self.parameters()).device
 
-    def _engine_input_size(self):
+    def _engine_input_size(self, image, imgsz):
+        if imgsz is not None:
+            raise ValueError("imgsz on detect() is only supported for TensorRT engines")
         return None
 
     def _prepare_image(self, image, mode, device, engine_size):
-        use_grayscale = engine_size is None and device.type == "cuda" and image.mode == "L"
+        use_grayscale = device.type == "cuda" and image.mode == "L"
         pixels = np.array(image if use_grayscale else _rgb_image(image), copy=True)
         height, width = pixels.shape[:2]
         if engine_size is None:
@@ -129,16 +132,18 @@ class LightSEAD(nn.Module):
             tensor = tensor.expand(-1, 3, -1, -1).contiguous()
         return tensor, (height, width), (h, w)
 
-    def export(self, *, format="onnx", imgsz=640, half=False, output=None):
-        """Export loaded weights for a fixed input size and return the file path."""
+    def export(self, *, format="onnx", imgsz=640, half=False, output=None,
+               dynamic=True, min_shape=None, opt_shape=None, max_shape=None):
+        """Export loaded weights, with dynamic spatial dimensions by default."""
         from .export import export_model
 
-        return export_model(self, format=format, imgsz=imgsz, half=half, output=output)
+        return export_model(self, format=format, imgsz=imgsz, half=half, output=output,
+                            dynamic=dynamic, min_shape=min_shape, opt_shape=opt_shape, max_shape=max_shape)
 
     @torch.inference_mode()
     def detect(
         self, image, *, mode=None, threshold=None, max_points=None, nms_radius=0,
-        spatial_balanced=None, verbose=False, image_shape=None, return_tensors=False,
+        spatial_balanced=None, verbose=False, image_shape=None, return_tensors=False, imgsz=None,
     ):
         """Detect from an image or a preprocessed network-input tensor.
 
@@ -146,6 +151,7 @@ class LightSEAD(nn.Module):
         Pass image_shape=(height, width) to map back to the original frame.
         Set return_tensors=True to keep outputs on the model device.
         Verbose image timings start after loading and decoding.
+        For TensorRT, imgsz can select a network input size within the engine profile.
         """
         mode = self.mode if mode is None else mode
         spatial_balanced = self.spatial_balanced if spatial_balanced is None else spatial_balanced
@@ -167,7 +173,7 @@ class LightSEAD(nn.Module):
             max_points = 500
 
         device = self._detection_device()
-        engine_size = self._engine_input_size()
+        engine_size = self._engine_input_size(image, imgsz)
         if image_shape is not None and not isinstance(image, torch.Tensor):
             raise ValueError("image_shape is only used for tensor input")
 
@@ -281,12 +287,12 @@ class LightSEAD(nn.Module):
 
 
 class _EngineDetector(LightSEAD):
-    def __init__(self, path, device, mode, spatial_balanced, max_points):
+    def __init__(self, path, device, mode, spatial_balanced, max_points, imgsz=None):
         from .engine import TensorRTEngine
 
         nn.Module.__init__(self)
         self._configure_detection(mode, spatial_balanced, max_points)
-        self.engine = TensorRTEngine(path, device)
+        self.engine = TensorRTEngine(path, device, imgsz)
 
     def forward(self, image):
         return self.engine(image)
@@ -297,7 +303,11 @@ class _EngineDetector(LightSEAD):
     def _detection_device(self):
         return self.engine.device
 
-    def _engine_input_size(self):
+    def _engine_input_size(self, image, imgsz):
+        if imgsz is not None:
+            return self.engine.validate_size(imgsz)
+        if self.engine.dynamic and isinstance(image, torch.Tensor) and image.ndim == 4:
+            return self.engine.validate_size(image.shape[-2:])
         return self.engine.input_size
 
     def export(self, **kwargs):

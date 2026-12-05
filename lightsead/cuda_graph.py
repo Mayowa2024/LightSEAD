@@ -8,8 +8,8 @@ import torch
 
 
 class _CapturedForward:
-    def __init__(self, fn, image):
-        self.input = torch.empty_like(image, dtype=torch.float16, memory_format=torch.channels_last)
+    def __init__(self, fn, image, *, dtype=torch.float16, memory_format=torch.channels_last):
+        self.input = torch.empty_like(image, dtype=dtype, memory_format=memory_format)
         self.input.copy_(image)
         current = torch.cuda.current_stream(image.device)
         side = torch.cuda.Stream(device=image.device)

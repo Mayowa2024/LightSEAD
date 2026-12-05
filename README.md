@@ -159,24 +159,35 @@ engine_path = model.export(
 )
 ```
 
-Building an engine requires TensorRT on the target machine. Set `imgsz`
-to the actual network input size after resizing. A Coarse model uses a
-smaller input size, with preprocessing and selection handled outside the
-exported network.
+Building an engine requires TensorRT on the target machine. Exports are
+dynamic by default, with a fixed batch size of one. For TensorRT, `imgsz`
+sets the profile's optimisation size unless `opt_shape` is given. The default
+bounds are half and twice that size on each axis. Set `min_shape`,
+`opt_shape`, and `max_shape` to choose explicit bounds. All sizes use
+`(height, width)`.
+
+```python
+# Fixed engine for a single input size.
+model.export(format="engine", half=True, imgsz=(145, 480), dynamic=False)
+```
 
 ### Run a TensorRT engine
 
 ```python
 model = LightSEAD.from_engine("lightsead_fp16.plan", spatial_balanced=True)
-keypoints, scores = model.detect("image.jpg", verbose=True)
+keypoints, scores = model.detect("image.jpg", imgsz=(384, 640), verbose=True)
 ```
 
-Use an engine built for your GPU and TensorRT version. The loader accepts
-both `.engine` and `.plan` files. Detection resizes each image to the
-engine's fixed input dimensions and maps points back to the original image.
-For Coarse, export at the desired smaller input size and pass
-`mode="coarse"` when loading to label the run. The engine's input shape
-determines the resolution in either mode.
+Use an engine built for your GPU and TensorRT version. A dynamic engine
+defaults to its optimisation size for decoded images. Set `imgsz` at load
+time or per call to choose another size within the profile. Prepared tensors
+use their own shape, with `image_shape` specifying the original frame size.
+A fixed engine accepts only its build dimensions. TensorRT uses the selected
+size directly for either mode, so choose a smaller size when running Coarse.
+Decoded grayscale images use one upload and GPU resizing. The first call at
+a size captures the engine forward pass, and the last two sizes can reuse
+their captures. Standard inference is used if graph capture is unavailable.
+
 
 ### Export from a clone
 
@@ -189,7 +200,8 @@ or Coarse. Preprocessing and keypoint selection are handled by the caller.
 python -m pip install onnx onnxruntime
 python export_onnx.py lightsead.onnx --height 480 --width 640
 python export_onnx.py lightsead_fp16.onnx --height 480 --width 640 --fp16
-python build_tensorrt.py lightsead_fp16.onnx lightsead_fp16.plan
+python build_tensorrt.py lightsead_fp16.onnx lightsead_fp16.plan \
+    --min-shape 240 320 --opt-shape 480 640 --max-shape 960 1280
 ```
 
 The FP16 graph keeps normalization and I/O in FP32. The engine builder
