@@ -115,12 +115,13 @@ arrays to the usual NPZ output.
 
 Use the KITTI Odometry grayscale images, calibration, and ground-truth poses.
 Pass the directory containing `sequences/06/image_0/`, `sequences/06/calib.txt`,
-and `poses/06.txt`. The evaluator uses CUDA for LightSEAD in PyTorch FP32
-and eight OpenCV threads for forward–backward KLT and visual pose estimation.
-Verified with PyTorch 2.8, torchvision 0.23, and OpenCV 4.10.
+and `poses/06.txt`. The evaluator calls LightSEAD's CUDA `detect()` API on
+the decoded source frame, then uses eight OpenCV threads for
+forward–backward KLT and visual pose estimation. On supported GPUs with
+Triton, detection uses FP16 CUDA Graph replay.
 
 ```bash
-python -m pip install opencv-python torchvision
+python -m pip install opencv-python
 python evaluate_kitti06.py /path/to/KITTI/dataset --mode full --output kitti06_full.csv
 python evaluate_kitti06.py /path/to/KITTI/dataset --mode coarse --output kitti06_coarse.csv
 ```
@@ -131,14 +132,16 @@ translation-direction error. Full is the default mode.
 
 | Mode | Backend | Pose AUC @5° / @10° / @20° (%) |
 | --- | --- | --- |
+| Full | PyTorch FP16 CUDA Graph | 65.43 / 81.13 / 90.13 |
 | Full | PyTorch FP32 | 65.74 / 81.45 / 90.43 |
 | Full | TensorRT FP16 | 65.37 / 81.44 / 90.47 |
+| Coarse | PyTorch FP16 CUDA Graph | 63.88 / 80.78 / 90.16 |
 | Coarse | PyTorch FP32 | 62.95 / 80.27 / 89.90 |
 | Coarse | TensorRT FP16 | 64.41 / 81.06 / 90.33 |
 
-The TensorRT FP16 rows come from separate runs on the same 1,100 pairs
-with the same 500-point spatial budget and eight OpenCV threads.
-The evaluation commands above run PyTorch FP32.
+The PyTorch FP16 CUDA Graph rows use the current evaluator. The original
+PyTorch FP32 and TensorRT FP16 runs used the same 1,100 pairs, point budget,
+and KLT and pose settings.
 
 ## Export the detector
 
