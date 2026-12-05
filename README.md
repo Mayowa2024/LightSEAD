@@ -111,6 +111,35 @@ python infer.py image.jpg --spatial-balanced --show
 `--show` opens the system image viewer. Both commands also save the keypoint
 arrays to the usual NPZ output.
 
+## Online keypoint tracking
+
+Install the CUDA tracking dependencies with `python -m pip install '.[tracking]'`.
+The tracker consumes frames in order and keeps the previous GPU pyramid internally.
+It accepts uint8 grayscale or RGB NumPy arrays and PIL images. Convert OpenCV BGR
+arrays to grayscale or RGB before passing them in.
+
+```python
+from lightsead import LightSEADTracker
+
+tracker = LightSEADTracker(mode="coarse", max_points=500)
+for frame in frames:
+    tracks = tracker.update(frame)
+    tracked_ids = tracks.ids[~tracks.is_new]
+    matches = tracks.previous_points, tracks.points[~tracks.is_new]
+```
+
+Coordinates are in original image pixels. Surviving tracks keep their IDs.
+New detections receive fresh IDs and fill available slots when adequately spaced
+from existing tracks. The default minimum spacing for new points is 5 px.
+Call `reset()` between streams or before changing resolution.
+Image-only tracking requires no calibration.
+
+To also estimate relative pose, install `python -m pip install '.[pose]'` and
+pass `intrinsics=(fx, fy, cx, cy)` for your rectified frames. Then
+`tracks.pose` contains the inlier count, rotation and translation direction
+from the previous camera frame to the current one when a fit is available.
+Translation scale is unspecified.
+
 ## Reproduce KITTI 06 pose evaluation
 
 Pass the KITTI Odometry root containing `sequences/06/image_0/`,

@@ -1,0 +1,171 @@
+"""Image-only streaming keypoint tracking with optional relative pose."""
+
+from dataclasses import dataclass
+
+import numpy as np
+from PIL import Image
+import torch
+
+from .detector import LightSEAD, resize
+
+
+@dataclass(frozen=True)
+class TrackingResult:
+    ids: np.ndarray
+    points: np.ndarray
+    is_new: np.ndarray
+    previous_points: np.ndarray
+    pose: tuple[int, np.ndarray, np.ndarray] | None
+
+
+def prepare_frame(image, device, tracker):
+    pixels = np.require(image, requirements=("C", "W"))
+    raw = torch.from_numpy(pixels)[None, None].pin_memory().to(device, non_blocking=True)
+    return raw, tracker.prepare(raw)
+
+
+def detect_points(model, raw, mode, budget):
+    height, width = raw.shape[-2:]
+    scale = min(1.0, 960 / max(height, width))
+    h, w = max(1, round(height * scale)), max(1, round(width * scale))
+    image = resize(raw.float().div_(255), (h, w))
+    if mode == "coarse":
+        image = resize(image, ((h + 1) // 2, (w + 1) // 2))
+    points, _ = model.detect(image.expand(-1, 3, -1, -1).contiguous(),
+                             image_shape=(height, width), spatial_balanced=True,
+                             max_points=budget, return_tensors=True)
+    return points
+
+
+def fit_pose(estimator, camera, source, target):
+    if len(source) < 5:
+        return None
+    try:
+        pose, info = estimator(
+            source, target, camera, camera,
+            dict(max_epipolar_error=1.0, success_prob=0.999,
+                 min_iterations=20, max_iterations=1000, seed=42),
+        )
+    except (RuntimeError, ValueError):
+        return None
+    count = int(np.count_nonzero(info["inliers"]))
+    if count < 5 or not np.isfinite(pose.R).all() or not np.isfinite(pose.t).all():
+        return None
+    return count, pose.R, np.asarray(pose.t).ravel()
+
+
+def pinhole_camera(intrinsics, height, width):
+    fx, fy, cx, cy = intrinsics
+    return dict(model="PINHOLE", width=width, height=height, params=[fx, fy, cx, cy])
+
+
+def select_births(candidates, tracked, limit, radius):
+    if limit == 0:
+        return candidates[:0]
+    cells = {}
+    selected = []
+
+    def cell(point):
+        return int(point[0] // radius), int(point[1] // radius)
+
+    for point in tracked:
+        cells.setdefault(cell(point), []).append(point.tolist())
+    for point in candidates:
+        px, py = point.tolist()
+        x, y = cell(point)
+        if any((px - qx)**2 + (py - qy)**2 <= radius**2
+               for i in range(x-1, x+2) for j in range(y-1, y+2)
+               for qx, qy in cells.get((i, j), ())):
+            continue
+        selected.append(point)
+        cells.setdefault((x, y), []).append((px, py))
+        if len(selected) == limit:
+            break
+    return np.asarray(selected, dtype=np.float32).reshape(-1, 2)
+
+
+class LightSEADTracker:
+    """Track across one stream of same-sized grayscale frames on a CUDA GPU.
+
+    Supply (fx, fy, cx, cy) for optional relative pose on rectified images.
+    Call reset() before starting a different stream.
+    """
+
+    def __init__(self, *, mode="coarse", max_points=500, replenish_radius=5.0,
+                 device="cuda", weights=None, intrinsics=None):
+        if mode not in ("full", "coarse"):
+            raise ValueError("mode must be full or coarse")
+        if type(max_points) is not int or max_points < 1:
+            raise ValueError("max_points must be a positive integer")
+        if not np.isfinite(replenish_radius) or replenish_radius <= 0:
+            raise ValueError("replenish_radius must be finite and positive")
+        self.device = torch.device(device)
+        if self.device.type != "cuda" or not torch.cuda.is_available():
+            raise ValueError("LightSEADTracker requires CUDA")
+        if intrinsics is not None:
+            intrinsics = np.asarray(intrinsics, dtype=float)
+            if (intrinsics.shape != (4,) or not np.isfinite(intrinsics).all()
+                    or (intrinsics[:2] <= 0).any()):
+                raise ValueError("intrinsics must be (fx, fy, cx, cy) with positive focal lengths")
+            from poselib import estimate_relative_pose
+            self._estimator = estimate_relative_pose
+        self._intrinsics = intrinsics
+        from .gpu_klt import Tracker
+        self._tracker = Tracker(self.device)
+        self._model = LightSEAD.from_pretrained(device=self.device, mode=mode, weights=weights)
+        self._mode = mode
+        self._budget = max_points
+        self._radius = replenish_radius
+        self.reset()
+
+    def reset(self):
+        """Discard the previous frame and restart the ID counter."""
+        self._pyramid = None
+        self._shape = None
+        self._ids = np.empty(0, dtype=np.int64)
+        self._points = torch.empty((0, 2), dtype=torch.float32, device=self.device)
+        self._next_id = 0
+
+    @torch.inference_mode()
+    def update(self, frame):
+        """Accept a uint8 grayscale or RGB NumPy image, or a PIL image.
+
+        previous_points aligns with points[~is_new], both in original image pixels.
+        pose, when available, is (inlier_count, rotation, translation_direction).
+        """
+        image = np.array(frame.convert("L")) if isinstance(frame, Image.Image) else np.asarray(frame)
+        if image.dtype == np.uint8 and image.ndim == 3 and image.shape[2] == 3:
+            image = np.array(Image.fromarray(image).convert("L"))
+        if image.ndim != 2 or image.dtype != np.uint8 or min(image.shape) < 17:
+            raise ValueError("expected a grayscale or RGB uint8 image at least 17 pixels on each side")
+        if self._shape is not None and image.shape != self._shape:
+            raise ValueError("frame dimensions changed; call reset() before starting a new stream")
+        with torch.cuda.device(self.device):
+            return self._update(image)
+
+    def _update(self, image):
+        raw, pyramid = prepare_frame(image, self.device, self._tracker)
+        previous = tracked = np.empty((0, 2), dtype=np.float32)
+        ids = self._ids
+        if self._pyramid is not None:
+            packed = self._tracker.track(self._pyramid, pyramid, self._points).cpu().numpy()
+            valid = packed[:, 4] > 0
+            previous, tracked = packed[valid, :2], packed[valid, 2:4]
+            ids = ids[valid]
+        pose = None
+        if self._intrinsics is not None:
+            camera = pinhole_camera(self._intrinsics, *image.shape)
+            pose = fit_pose(self._estimator, camera, previous, tracked)
+        remaining = self._budget - len(ids)
+        births = tracked[:0]
+        if remaining:
+            candidates = detect_points(self._model, raw, self._mode, self._budget)
+            births = select_births(candidates.float().cpu().numpy(), tracked, remaining, self._radius)
+        points = np.concatenate((tracked, births))
+        is_new = np.arange(len(points)) >= len(ids)
+        next_id = self._next_id + len(births)
+        ids = np.concatenate((ids, np.arange(self._next_id, next_id, dtype=np.int64)))
+        self._points = torch.from_numpy(points).to(self.device)
+        self._ids = ids.copy()
+        self._shape, self._pyramid, self._next_id = image.shape, pyramid, next_id
+        return TrackingResult(ids, points, is_new, previous, pose)
