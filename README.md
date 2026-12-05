@@ -138,6 +138,8 @@ Optional settings include `gpu_replenishment=True` to apply the same ordered
 spacing rule on CUDA, `replenish_below=300` to detect new points only when
 fewer than 300 survive, and `pose_max_tracks=250` to fit pose using at most
 250 of the longest-lived tracks. The pose cap applies only to the solver.
+Set `replenish_below_cells` to also replenish when the surviving points
+occupy fewer cells in the 16×8 image grid and there are vacant track slots.
 
 To also estimate relative pose, install `python -m pip install '.[pose]'` and
 pass `intrinsics=(fx, fy, cx, cy)` for your rectified frames. Then

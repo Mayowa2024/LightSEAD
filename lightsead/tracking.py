@@ -93,6 +93,14 @@ def select_gpu_births(candidates, tracked, limit, radius):
     return packed[packed[:, 2] != 0, :2]
 
 
+def count_occupied_cells(points, image_shape):
+    """Count occupied cells in the detector's 16 by 8 pixel-space grid."""
+    height, width = image_shape
+    cols = np.clip((points[:, 0] * (16 / width)).astype(np.intp), 0, 15)
+    rows = np.clip((points[:, 1] * (8 / height)).astype(np.intp), 0, 7)
+    return np.count_nonzero(np.bincount(rows * 16 + cols, minlength=128))
+
+
 class LightSEADTracker:
     """Track across one stream of same-sized grayscale frames on a CUDA GPU.
 
@@ -102,7 +110,7 @@ class LightSEADTracker:
 
     def __init__(self, *, mode="coarse", max_points=500, replenish_radius=5.0,
                  device="cuda", weights=None, intrinsics=None, gpu_replenishment=False,
-                 replenish_below=None, pose_max_tracks=None):
+                 replenish_below=None, replenish_below_cells=None, pose_max_tracks=None):
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
         if type(max_points) is not int or max_points < 1:
@@ -112,6 +120,9 @@ class LightSEADTracker:
         if replenish_below is not None and (type(replenish_below) is not int
                                             or not 1 <= replenish_below <= max_points):
             raise ValueError("replenish_below must be between 1 and max_points")
+        if replenish_below_cells is not None and (type(replenish_below_cells) is not int
+                                                  or not 1 <= replenish_below_cells <= 128):
+            raise ValueError("replenish_below_cells must be between 1 and 128")
         if pose_max_tracks is not None and (type(pose_max_tracks) is not int or pose_max_tracks < 5):
             raise ValueError("pose_max_tracks must be at least 5")
         self.device = torch.device(device)
@@ -133,6 +144,7 @@ class LightSEADTracker:
         self._radius = replenish_radius
         self._gpu_replenishment = gpu_replenishment
         self._replenish_below = max_points if replenish_below is None else replenish_below
+        self._replenish_below_cells = replenish_below_cells
         self._pose_max_tracks = pose_max_tracks
         self.reset()
 
@@ -178,7 +190,10 @@ class LightSEADTracker:
                             tracked[:self._pose_max_tracks])
         remaining = self._budget - len(ids)
         births = tracked[:0]
-        if len(ids) < self._replenish_below:
+        needs_points = len(ids) < self._replenish_below
+        if remaining and not needs_points and self._replenish_below_cells is not None:
+            needs_points = count_occupied_cells(tracked, image.shape) < self._replenish_below_cells
+        if needs_points:
             candidates = detect_points(self._model, raw, self._mode, self._budget).float()
             if self._gpu_replenishment:
                 births = select_gpu_births(candidates, tracked, remaining, self._radius)
