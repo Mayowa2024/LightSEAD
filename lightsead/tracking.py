@@ -84,6 +84,15 @@ def select_births(candidates, tracked, limit, radius):
     return np.asarray(selected, dtype=np.float32).reshape(-1, 2)
 
 
+def select_gpu_births(candidates, tracked, limit, radius):
+    from .gpu_replenish import select_births_gpu
+
+    active = torch.from_numpy(tracked).to(candidates.device)
+    mask = select_births_gpu(candidates, active, limit, radius)
+    packed = torch.cat((candidates, mask[:, None]), dim=1).cpu().numpy()
+    return packed[packed[:, 2] != 0, :2]
+
+
 class LightSEADTracker:
     """Track across one stream of same-sized grayscale frames on a CUDA GPU.
 
@@ -92,13 +101,19 @@ class LightSEADTracker:
     """
 
     def __init__(self, *, mode="coarse", max_points=500, replenish_radius=5.0,
-                 device="cuda", weights=None, intrinsics=None):
+                 device="cuda", weights=None, intrinsics=None, gpu_replenishment=False,
+                 replenish_below=None, pose_max_tracks=None):
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
         if type(max_points) is not int or max_points < 1:
             raise ValueError("max_points must be a positive integer")
         if not np.isfinite(replenish_radius) or replenish_radius <= 0:
             raise ValueError("replenish_radius must be finite and positive")
+        if replenish_below is not None and (type(replenish_below) is not int
+                                            or not 1 <= replenish_below <= max_points):
+            raise ValueError("replenish_below must be between 1 and max_points")
+        if pose_max_tracks is not None and (type(pose_max_tracks) is not int or pose_max_tracks < 5):
+            raise ValueError("pose_max_tracks must be at least 5")
         self.device = torch.device(device)
         if self.device.type != "cuda" or not torch.cuda.is_available():
             raise ValueError("LightSEADTracker requires CUDA")
@@ -116,6 +131,9 @@ class LightSEADTracker:
         self._mode = mode
         self._budget = max_points
         self._radius = replenish_radius
+        self._gpu_replenishment = gpu_replenishment
+        self._replenish_below = max_points if replenish_below is None else replenish_below
+        self._pose_max_tracks = pose_max_tracks
         self.reset()
 
     def reset(self):
@@ -155,12 +173,17 @@ class LightSEADTracker:
         pose = None
         if self._intrinsics is not None:
             camera = pinhole_camera(self._intrinsics, *image.shape)
-            pose = fit_pose(self._estimator, camera, previous, tracked)
+            # IDs increase at birth, so surviving rows are already oldest first.
+            pose = fit_pose(self._estimator, camera, previous[:self._pose_max_tracks],
+                            tracked[:self._pose_max_tracks])
         remaining = self._budget - len(ids)
         births = tracked[:0]
-        if remaining:
-            candidates = detect_points(self._model, raw, self._mode, self._budget)
-            births = select_births(candidates.float().cpu().numpy(), tracked, remaining, self._radius)
+        if len(ids) < self._replenish_below:
+            candidates = detect_points(self._model, raw, self._mode, self._budget).float()
+            if self._gpu_replenishment:
+                births = select_gpu_births(candidates, tracked, remaining, self._radius)
+            else:
+                births = select_births(candidates.cpu().numpy(), tracked, remaining, self._radius)
         points = np.concatenate((tracked, births))
         is_new = np.arange(len(points)) >= len(ids)
         next_id = self._next_id + len(births)

@@ -134,6 +134,11 @@ from existing tracks. The default minimum spacing for new points is 5 px.
 Call `reset()` between streams or before changing resolution.
 Image-only tracking requires no calibration.
 
+Optional settings include `gpu_replenishment=True` to apply the same ordered
+spacing rule on CUDA, `replenish_below=300` to detect new points only when
+fewer than 300 survive, and `pose_max_tracks=250` to fit pose using at most
+250 of the longest-lived tracks. The pose cap applies only to the solver.
+
 To also estimate relative pose, install `python -m pip install '.[pose]'` and
 pass `intrinsics=(fx, fy, cx, cy)` for your rectified frames. Then
 `tracks.pose` contains the inlier count, rotation and translation direction
