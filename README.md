@@ -134,10 +134,11 @@ from existing tracks. The default minimum spacing for new points is 5 px.
 Call `reset()` between streams or before changing resolution.
 Image-only tracking requires no calibration.
 
-Optional settings include `gpu_replenishment=True` to apply the same ordered
-spacing rule on CUDA, `replenish_below=300` to detect new points only when
-fewer than 300 survive, and `pose_max_tracks=250` to fit pose using at most
-250 of the longest-lived tracks. The pose cap applies only to the solver.
+By default, GPU replenishment runs when fewer than 300 tracks survive
+(or below the point budget if it is under 300). PoseLib uses all surviving
+tracks. Set `replenish_below=None` to refill whenever slots are available,
+`gpu_replenishment=False` to select new points on the CPU, or
+`pose_max_tracks=250` to fit pose using up to 250 of the longest-lived tracks.
 Set `replenish_below_cells` to also replenish when the surviving points
 occupy fewer cells in the 16×8 image grid and there are vacant track slots.
 

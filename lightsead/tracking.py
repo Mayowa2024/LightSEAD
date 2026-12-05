@@ -109,8 +109,8 @@ class LightSEADTracker:
     """
 
     def __init__(self, *, mode="coarse", max_points=500, replenish_radius=5.0,
-                 device="cuda", weights=None, intrinsics=None, gpu_replenishment=False,
-                 replenish_below=None, replenish_below_cells=None, pose_max_tracks=None):
+                 device="cuda", weights=None, intrinsics=None, gpu_replenishment=True,
+                 replenish_below=300, replenish_below_cells=None, pose_max_tracks=None):
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
         if type(max_points) is not int or max_points < 1:
@@ -118,8 +118,8 @@ class LightSEADTracker:
         if not np.isfinite(replenish_radius) or replenish_radius <= 0:
             raise ValueError("replenish_radius must be finite and positive")
         if replenish_below is not None and (type(replenish_below) is not int
-                                            or not 1 <= replenish_below <= max_points):
-            raise ValueError("replenish_below must be between 1 and max_points")
+                                            or replenish_below < 1):
+            raise ValueError("replenish_below must be a positive integer")
         if replenish_below_cells is not None and (type(replenish_below_cells) is not int
                                                   or not 1 <= replenish_below_cells <= 128):
             raise ValueError("replenish_below_cells must be between 1 and 128")
@@ -143,7 +143,7 @@ class LightSEADTracker:
         self._budget = max_points
         self._radius = replenish_radius
         self._gpu_replenishment = gpu_replenishment
-        self._replenish_below = max_points if replenish_below is None else replenish_below
+        self._replenish_below = max_points if replenish_below is None else min(replenish_below, max_points)
         self._replenish_below_cells = replenish_below_cells
         self._pose_max_tracks = pose_max_tracks
         self.reset()
