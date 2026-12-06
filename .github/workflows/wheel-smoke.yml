@@ -1,0 +1,56 @@
+name: Wheel smoke test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-wheel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Build wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
+      - name: Install wheel in an isolated CPU environment
+        run: |
+          python -m venv "$RUNNER_TEMP/lightsead-smoke"
+          smoke_python="$RUNNER_TEMP/lightsead-smoke/bin/python"
+          "$smoke_python" -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$smoke_python" -m pip install dist/lightsead-*.whl
+          "$smoke_python" -m pip check
+      - name: Verify package metadata, weights, and CPU detection
+        working-directory: ${{ runner.temp }}
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+        run: |
+          lightsead-smoke/bin/python -I - <<'PY'
+          from importlib.metadata import distribution
+          from importlib.resources import files
+          from pathlib import Path
+
+          import lightsead
+          import numpy as np
+          from PIL import Image
+          import torch
+
+          package = distribution("lightsead")
+          assert package.metadata["Name"] == "lightsead"
+          assert Path(lightsead.__file__).resolve() == package.locate_file("lightsead/__init__.py").resolve()
+          assert files("lightsead").joinpath("lightsead.pt").is_file()
+          assert torch.version.cuda is None
+          model = lightsead.LightSEAD.from_pretrained(device="cpu")
+          pixels = np.zeros((64, 64), dtype=np.uint8)
+          pixels[16:48, 16:48] = 255
+          points, scores = model.detect(Image.fromarray(pixels), threshold=0.0, max_points=16)
+          assert points.shape == (16, 2) and scores.shape == (16,)
+          assert np.isfinite(points).all() and np.isfinite(scores).all()
+          assert (points >= 0).all() and (points < 64).all()
+          PY

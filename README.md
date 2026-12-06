@@ -14,6 +14,63 @@ from fused forward–backward GPU KLT. The online tracker replenishes below
 The per-pair overlay reports decoded-frame frontend latency and its reciprocal
 in FPS on an RTX 4070 Laptop GPU. The GIF plays at a fixed preview rate.
 
+## Installation
+
+The commands below use a clone and a fresh Python environment on Linux x86-64.
+Open a fresh environment for each setup. Use the same `python` for installation,
+import checks, and running LightSEAD.
+
+```bash
+git clone https://github.com/Mayowa2024/LightSEAD.git
+cd LightSEAD
+git checkout v0.1.0
+python3.10 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools wheel
+```
+
+| Setup | Versions verified |
+| --- | --- |
+| CPU inference | Python 3.10.12, PyTorch 2.8.0 |
+| CUDA online tracking and pose | Python 3.10.12, PyTorch 2.8.0 + CUDA 12.9, Triton 3.4.0, PoseLib 2.0.5, OpenCV 4.10.0 |
+| TensorRT export and inference | CUDA setup above, TensorRT 11.0.0.114 (CUDA 12), ONNX 1.21.0, ONNX Runtime 1.22.0 |
+
+The CUDA and TensorRT results were verified on an RTX 4070 Laptop GPU.
+
+**CPU inference**
+
+```bash
+python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install .
+```
+
+**CUDA online tracking**
+
+```bash
+python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu129
+python -m pip install '.[tracking]'
+python -c "import torch, triton; assert torch.cuda.is_available(); print(torch.__version__, triton.__version__)"
+```
+
+For PoseLib and the KITTI evaluator, also run
+`python -m pip install '.[pose]' opencv-python==4.10.0.84`.
+
+**TensorRT export and inference**
+
+Start with the CUDA setup. Install the full CUDA 12 TensorRT package for
+engine building and execution.
+
+```bash
+python -m pip install '.[export]' onnx==1.21.0 onnxruntime==1.22.0
+python -m pip install --extra-index-url https://pypi.nvidia.com tensorrt-cu12==11.0.0.114
+python -c "import tensorrt as trt; print(trt.__version__); assert trt.Builder(trt.Logger())"
+```
+
+See the [PyTorch wheel commands](https://pytorch.org/get-started/previous-versions/)
+and [NVIDIA TensorRT installation guide](https://docs.nvidia.com/deeplearning/tensorrt/latest/installing-tensorrt/install-pip.html)
+for platform-specific installation. The [v0.1.0 tag](https://github.com/Mayowa2024/LightSEAD/tree/v0.1.0)
+pins the code and weights used to reproduce the KITTI 06 table.
+
 ## Run inference
 
 Use Python 3.10 or newer. Install the package directly from GitHub.
