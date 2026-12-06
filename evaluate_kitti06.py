@@ -1,4 +1,4 @@
-"""Evaluate LightSEAD + forward-backward KLT on KITTI odometry sequence 06."""
+"""Evaluate the online LightSEAD tracker and PoseLib on KITTI 06."""
 
 import argparse
 import csv
@@ -8,55 +8,9 @@ from time import perf_counter
 
 import cv2 as cv
 import numpy as np
-from PIL import Image
 import torch
 
-from lightsead import LightSEAD
-
-
-def track(source, target, points):
-    options = dict(winSize=(21, 21), maxLevel=3,
-                   criteria=(cv.TERM_CRITERIA_COUNT | cv.TERM_CRITERIA_EPS, 30, 0.01),
-                   minEigThreshold=0.0001)
-    original = points
-    points = np.asarray(points, np.float32)
-    if not len(points):
-        return points, points
-    projected, status, _ = cv.calcOpticalFlowPyrLK(source, target, points, None, **options)
-    good = status.ravel().astype(bool) & np.isfinite(projected).all(1)
-    good &= (projected >= 0).all(1) & (projected < target.shape[::-1]).all(1)
-    valid_indices = np.flatnonzero(good)
-    source_points, target_points = points[good], projected[good]
-    if not len(source_points):
-        return source_points, target_points
-    returned, status, _ = cv.calcOpticalFlowPyrLK(target, source, target_points, None, **options)
-    good = status.ravel().astype(bool) & np.isfinite(returned).all(1)
-    good &= (returned >= 0).all(1) & (returned < source.shape[::-1]).all(1)
-    good &= np.linalg.norm(returned - source_points, axis=1) <= 1.0
-    return original[valid_indices[good]], target_points[good]
-
-
-def estimate_pose(source, target, intrinsics):
-    if len(source) < 5:
-        return None
-    cv.setRNGSeed(42)
-    try:
-        essential, mask = cv.findEssentialMat(
-            source, target, intrinsics, method=cv.RANSAC, prob=0.99999,
-            threshold=2.5, maxIters=1000,
-        )
-        if essential is None or mask is None:
-            return None
-        best = None
-        for block in essential.reshape(-1, 3, 3):
-            count, rotation, translation, *_ = cv.recoverPose(
-                block, source, target, intrinsics, distanceThresh=1e9, mask=mask.copy(),
-            )
-            if count >= 5 and (best is None or count > best[0]):
-                best = count, rotation, translation.ravel()
-        return best
-    except cv.error:
-        return None
+from lightsead import LightSEADTracker
 
 
 def angle(cosine):
@@ -89,8 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path, help="KITTI odometry root with sequences/ and poses/")
     parser.add_argument("--mode", choices=("full", "coarse"), default="coarse")
-    parser.add_argument("--frontend", choices=("gpu", "legacy"), default="gpu",
-                        help="gpu: fused CUDA KLT and PoseLib; legacy: CPU KLT and OpenCV pose")
+    parser.add_argument("--engine", type=Path, help="TensorRT engine for the selected mode")
     parser.add_argument("--output", type=Path, default=Path("kitti06_pairs.csv"))
     args = parser.parse_args()
     sequence = args.dataset / "sequences" / "06"
@@ -107,53 +60,50 @@ def main():
     poses[:, :3] = np.loadtxt(args.dataset / "poses" / "06.txt").reshape(-1, 3, 4)
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.set_num_threads(4)
-    legacy = args.frontend == "legacy"
-    torch.use_deterministic_algorithms(legacy)
+    torch.use_deterministic_algorithms(False)
     torch.backends.cuda.matmul.allow_tf32 = False
     cv.setNumThreads(8)
     cv.ocl.setUseOpenCL(False)
     torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cudnn.deterministic = legacy
-    model = LightSEAD.from_pretrained(device="cuda", mode=args.mode)
-    gpu = None
-    if not legacy:
-        sample = cv.imread(str(paths[0]), cv.IMREAD_GRAYSCALE)
-        if sample is None:
-            parser.error(f"cannot decode {paths[0]}")
-        try:
-            from lightsead.kitti_gpu import GpuFrontend
+    torch.backends.cudnn.deterministic = False
+    try:
+        tracker = LightSEADTracker(
+            mode=args.mode, engine=args.engine,
+            intrinsics=(intrinsics[0, 0], intrinsics[1, 1], intrinsics[0, 2], intrinsics[1, 2]),
+        )
+    except ImportError as exc:
+        parser.error(f"pose evaluation requires the pose extra and TensorRT when using --engine: {exc}")
+    frames = [cv.imread(str(path), cv.IMREAD_GRAYSCALE) for path in paths]
+    if any(frame is None or frame.shape != (370, 1226) for frame in frames):
+        parser.error("expected rectified 370×1226 grayscale frames")
+    for frame in frames[:33]:
+        tracker.update(frame)
+    tracker.reset()
+    tracker.update(frames[0])
 
-            gpu = GpuFrontend(model, args.mode, intrinsics, *sample.shape)
-        except ImportError as exc:
-            parser.error(f"GPU frontend requires the pose extra: {exc}")
+    references = np.linalg.solve(poses[1:], poses[:-1])
     rows = []
-    for i in [*range(8), *range(1100)]:
-        source = cv.imread(str(paths[i]), cv.IMREAD_GRAYSCALE)
-        target = cv.imread(str(paths[i + 1]), cv.IMREAD_GRAYSCALE)
-        if source is None or target is None or source.shape != target.shape:
-            parser.error(f"cannot decode equal-sized frames for pair {i}")
+    for i, (frame, reference) in enumerate(zip(frames[1:], references)):
+        torch.cuda.synchronize()
         start = perf_counter()
-        if gpu is None:
-            xy, _ = model.detect(Image.fromarray(source), spatial_balanced=True, max_points=500)
-            count = len(xy)
-            p, q = track(source, target, xy)
-            estimate = estimate_pose(p, q, intrinsics)
-        else:
-            count, p, q = gpu.track(i, source, target)
-            estimate = gpu.pose(p, q)
+        result = tracker.update(frame)
+        torch.cuda.synchronize()
         elapsed_ms = (perf_counter() - start) * 1000
-        rotation, translation = pose_errors(estimate, np.linalg.solve(poses[i + 1], poses[i]))
-        rows.append(dict(pair=i, points=count, tracks=len(p), inliers=estimate[0] if estimate else 0,
-                         pose_ok=int(estimate is not None), rotation_deg=rotation,
+        rotation, translation = pose_errors(result.pose, reference)
+        rows.append(dict(pair=i, points=len(result.ids), tracks=int((~result.is_new).sum()),
+                         births=int(result.is_new.sum()), inliers=result.pose[0] if result.pose else 0,
+                         pose_ok=int(result.pose is not None), rotation_deg=rotation,
                          translation_deg=translation, frontend_ms=elapsed_ms))
-    rows = rows[8:]
     with args.output.open("w", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
     errors = [max(row["rotation_deg"], row["translation_deg"]) for row in rows]
     median, p95 = np.percentile([row["frontend_ms"] for row in rows], [50, 95])
-    print(f"Frontend ({args.mode}, {args.frontend}) median / p95: {median:.2f} / {p95:.2f} ms")
+    backend = "TensorRT" if args.engine else "PyTorch CUDA"
+    print(f"{args.mode.title()} ({backend}) | {torch.cuda.get_device_name()} | {len(rows)} pairs")
+    print(f"Frontend median / p95: {median:.2f} / {p95:.2f} ms")
+    print(f"Pose failures: {sum(not row['pose_ok'] for row in rows)}")
     print("Pose AUC @5 / @10 / @20 degrees (%)", *(f"{auc(errors, t):.2f}" for t in (5, 10, 20)))
 
 

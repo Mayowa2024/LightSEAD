@@ -152,23 +152,25 @@ Translation scale is unspecified.
 ## Reproduce KITTI 06 pose evaluation
 
 Pass the KITTI Odometry root containing `sequences/06/image_0/`,
-`sequences/06/calib.txt`, and `poses/06.txt`. The default runs Coarse
-LightSEAD with a 500-point spatial budget, fused CUDA forward–backward KLT,
-pyramid reuse across adjacent pairs, and PoseLib (1 px, 0.999 confidence).
+`sequences/06/calib.txt`, and `poses/06.txt`. The evaluator runs the online
+tracker on all 1,100 consecutive pairs and saves per-pair timing and pose
+errors. It reports median and p95 frontend latency and pose AUC using
+the maximum of rotation error and sign-folded translation-direction error.
 
 ```bash
 python -m pip install '.[pose]'
-python evaluate_kitti06.py /path/to/KITTI/dataset --output kitti06_coarse.csv
-python evaluate_kitti06.py /path/to/KITTI/dataset --mode full --output kitti06_full.csv
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode coarse --output coarse_pt.csv
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode full --output full_pt.csv
 ```
 
-The evaluator reports decoded-frame-to-pose median and p95 latency on
-1,100 consecutive pairs. The first GPU run compiles the Triton tracker
-before steady-state timing. Pose AUC uses the maximum of rotation error
-and sign-folded translation-direction error.
+For TensorRT FP16, build the engine on the target machine with the
+[export API](#export-the-detector). Use an opt shape of `(145, 480)` for Coarse
+or `(290, 960)` for Full. Then pass the engine to the same evaluator.
 
-These commands run the pairwise evaluator, which detects a fresh source
-point set for each pair. Use `--frontend legacy` for CPU KLT and OpenCV pose.
+```bash
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode coarse --engine coarse_fp16.plan --output coarse_trt.csv
+python evaluate_kitti06.py /path/to/KITTI/dataset --mode full --engine full_fp16.plan --output full_trt.csv
+```
 
 ### Online tracking results
 

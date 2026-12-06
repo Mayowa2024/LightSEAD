@@ -105,12 +105,15 @@ class LightSEADTracker:
     """Track across one stream of same-sized grayscale frames on a CUDA GPU.
 
     Supply (fx, fy, cx, cy) for optional relative pose on rectified images.
-    Call reset() before starting a different stream.
+    An optional TensorRT engine must support the detector input shape for the
+    chosen mode. Call reset() before starting a different stream.
     """
 
     def __init__(self, *, mode="coarse", max_points=500, replenish_radius=5.0,
-                 device="cuda", weights=None, intrinsics=None, gpu_replenishment=True,
+                 device="cuda", weights=None, engine=None, intrinsics=None, gpu_replenishment=True,
                  replenish_below=300, replenish_below_cells=None, pose_max_tracks=None):
+        if engine is not None and weights is not None:
+            raise ValueError("pass either weights or engine")
         if mode not in ("full", "coarse"):
             raise ValueError("mode must be full or coarse")
         if type(max_points) is not int or max_points < 1:
@@ -138,7 +141,10 @@ class LightSEADTracker:
         self._intrinsics = intrinsics
         from .gpu_klt import Tracker
         self._tracker = Tracker(self.device)
-        self._model = LightSEAD.from_pretrained(device=self.device, mode=mode, weights=weights)
+        self._model = (
+            LightSEAD.from_pretrained(device=self.device, mode=mode, weights=weights)
+            if engine is None else LightSEAD.from_engine(engine, device=self.device, mode=mode)
+        )
         self._mode = mode
         self._budget = max_points
         self._radius = replenish_radius
