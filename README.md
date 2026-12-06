@@ -167,22 +167,24 @@ The evaluator reports decoded-frame-to-pose median and p95 latency on
 before steady-state timing. Pose AUC uses the maximum of rotation error
 and sign-folded translation-direction error.
 
-Use `--frontend legacy` for the earlier CPU KLT and OpenCV pose protocol.
-The legacy frontend still uses the CUDA LightSEAD detector. The table
-below uses that pose protocol.
+These commands run the pairwise evaluator, which detects a fresh source
+point set for each pair. Use `--frontend legacy` for CPU KLT and OpenCV pose.
 
-| Mode | Backend | Pose AUC @5° / @10° / @20° (%) |
-| --- | --- | --- |
-| Full | PyTorch FP16 CUDA Graph | 65.43 / 81.13 / 90.13 |
-| Full | PyTorch FP32 | 65.74 / 81.45 / 90.43 |
-| Full | TensorRT FP16 | 65.37 / 81.44 / 90.47 |
-| Coarse | PyTorch FP16 CUDA Graph | 63.88 / 80.78 / 90.16 |
-| Coarse | PyTorch FP32 | 62.95 / 80.27 / 89.90 |
-| Coarse | TensorRT FP16 | 64.41 / 81.06 / 90.33 |
+### Online tracking results
 
-The PyTorch FP16 CUDA Graph rows use the evaluator with `--frontend legacy`. The original
-PyTorch FP32 and TensorRT FP16 runs used the same 1,100 pairs, point budget,
-and KLT and pose settings.
+The README demo uses the stateful `LightSEADTracker` protocol. It reuses
+CUDA pyramids, retains up to 500 active tracks, replenishes on the GPU
+below 300 survivors, and fits PoseLib to all surviving tracks (1 px,
+0.999 confidence). All rows use the same 1,100 consecutive KITTI 06 pairs
+on an RTX 4070 Laptop GPU. Timing starts with decoded grayscale frames
+and includes tracking, replenishment when triggered, and pose estimation.
+
+| Mode | Detector backend | Frontend median / p95 (ms) | Pose AUC @5° / @10° / @20° (%) |
+| --- | --- | ---: | ---: |
+| Full | PyTorch FP16 CUDA Graph | 6.69 / 7.95 | 90.66 / 95.33 / 97.67 |
+| Full | TensorRT FP16 | 7.62 / 8.93 | 90.64 / 95.32 / 97.66 |
+| Coarse | PyTorch FP16 CUDA Graph | 4.69 / 5.92 | 90.47 / 95.23 / 97.62 |
+| Coarse | TensorRT FP16 | 4.55 / 5.85 | 90.55 / 95.27 / 97.63 |
 
 ## Export the detector
 
