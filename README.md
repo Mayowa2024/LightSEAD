@@ -6,12 +6,13 @@ half resolution and maps detections back to the original image coordinates.
 
 ## KITTI 06 tracking demo
 
-![LightSEAD Full and Coarse tracking demo in PyTorch FP32 and TensorRT FP16](assets/lightsead_kitti06_tracking.gif)
+![LightSEAD Full and Coarse online tracking in PyTorch FP16 and TensorRT FP16](assets/lightsead_kitti06_tracking.gif)
 
-Each row shows the same consecutive frames with forward–backward KLT
-correspondences and retained tracks out of 500 SB-NMS source points.
-The FPS overlay is the reciprocal of the recorded KITTI 06 frontend latency
-for each displayed pair on an RTX 4070 Laptop GPU.
+Each row shows the same consecutive KITTI 06 frames with persistent tracks
+from fused forward–backward GPU KLT. The online tracker replenishes below
+300 survivors with a 500-point ceiling. PoseLib uses all survivors.
+The per-pair overlay reports decoded-frame frontend latency and its reciprocal
+in FPS on an RTX 4070 Laptop GPU. The GIF plays at a fixed preview rate.
 
 ## Run inference
 
