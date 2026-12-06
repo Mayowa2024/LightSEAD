@@ -37,17 +37,19 @@ python -m pip install --upgrade pip setuptools wheel
 
 The CUDA and TensorRT results were verified on an RTX 4070 Laptop GPU.
 
+The LightSEAD install step also resolves the dependencies of the selected PyTorch wheel.
+
 **CPU inference**
 
 ```bash
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install --no-deps torch==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
 python -m pip install .
 ```
 
 **CUDA online tracking**
 
 ```bash
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu129
+python -m pip install --no-deps torch==2.8.0+cu129 --index-url https://download.pytorch.org/whl/cu129
 python -m pip install '.[tracking]'
 python -c "import torch, triton; assert torch.cuda.is_available(); print(torch.__version__, triton.__version__)"
 ```
