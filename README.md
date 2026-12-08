@@ -208,6 +208,18 @@ pass `intrinsics=(fx, fy, cx, cy)` for your rectified frames. Then
 from the previous camera frame to the current one when a fit is available.
 Translation scale is unspecified.
 
+```python
+for i, frame in enumerate(frames):
+    tracks = tracker.update(frame)
+    if tracks.pose is None:
+        continue
+
+    inliers, rotation, translation_direction = tracks.pose
+```
+
+The first frame has no previous frame for pose estimation. A later frame
+can also return `None` if pose fitting fails.
+
 ## Reproduce KITTI 06 pose evaluation
 
 Pass the KITTI Odometry root containing `sequences/06/image_0/`,
